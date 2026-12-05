@@ -680,7 +680,7 @@ const Noticeboard = () => {
           </h1>
           <p className="text-sm text-slate-500">Communication &gt; Live Announcements</p>
         </div>
-        <button className="btn-create" onClick={openCreateModal}>
+        <button type="button" className="btn btn-create" onClick={openCreateModal}>
           <BiPlus size={20} /> Publish Announcement
         </button>
       </div>
