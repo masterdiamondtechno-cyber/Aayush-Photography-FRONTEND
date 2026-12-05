@@ -343,14 +343,14 @@ const Syllabus = () => {
       gap: '1.25rem', 
       padding: '1.5rem', 
       borderRadius: '20px', 
-      border: 'none', 
+      border: '1px solid #262626', 
       borderLeft: `5px solid ${color}`,
-      background: 'white', 
-      boxShadow: '0 4px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+      background: '#141414', 
+      boxShadow: '0 4px 15px -3px rgba(0, 0, 0, 0.35)',
       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     }}
-    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.08)'; }}
-    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'; }}
+    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 10px 25px -5px rgba(0, 0, 0, 0.5)'; }}
+    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px -3px rgba(0, 0, 0, 0.35)'; }}
     >
       <div style={{ 
         width: '52px', 
@@ -365,8 +365,8 @@ const Syllabus = () => {
         <Icon size={26} color={color} />
       </div>
       <div>
-        <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</div>
-        <div style={{ color: '#0f172a', fontSize: '1.6rem', fontWeight: 800, marginTop: '4px', letterSpacing: '-0.02em', lineHeight: 1.1 }}>{value}</div>
+        <div style={{ fontSize: '0.72rem', color: '#A0A0A0', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</div>
+        <div style={{ color: '#FFFFFF', fontSize: '1.6rem', fontWeight: 800, marginTop: '4px', letterSpacing: '-0.02em', lineHeight: 1.1 }}>{value}</div>
       </div>
     </div>
   );
@@ -458,18 +458,18 @@ const Syllabus = () => {
 
               {/* Right: search */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '260px', flex: '0 1 auto' }}>
-                <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <BiSearch style={{ color: '#64748b', fontSize: '0.9rem' }} /> Search Keyword
+                <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#FFC629', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  Search Keyword
                 </label>
-                <div style={{ position: 'relative', width: '100%' }}>
-                  <BiSearch style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '1.1rem' }} />
+                <div className="search-box" style={{ position: 'relative', width: '100%' }}>
+                  <BiSearch style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '1.1rem', pointerEvents: 'none', zIndex: 2 }} />
                   <input 
                     type="text" 
                     placeholder="Search teacher or title..." 
                     className="syl-form-control" 
                     value={searchTerm} 
                     onChange={e => setSearchTerm(e.target.value)} 
-                    style={{ paddingLeft: '2.6rem', width: '100%', borderRadius: '12px', border: '1.5px solid #e2e8f0', paddingRight: '1rem', height: '42px', boxSizing: 'border-box', fontSize: '0.85rem' }} 
+                    style={{ paddingLeft: '2.75rem', width: '100%', borderRadius: '12px', paddingRight: '1rem', boxSizing: 'border-box', fontSize: '0.88rem' }} 
                   />
                 </div>
               </div>
@@ -478,16 +478,16 @@ const Syllabus = () => {
             {/* DataTable Grid */}
             <div className="syl-table-container">
             {loading ? (
-              <div style={{ display:'flex', flexDirection:'column', alignItems:'center', padding:'4rem', color:'#64748b' }}>
-                <BiLoader className="syl-spinner" style={{ fontSize: '2.5rem', color:'var(--primary)' }} />
+              <div style={{ display:'flex', flexDirection:'column', alignItems:'center', padding:'4rem', color:'#A0A0A0' }}>
+                <BiLoader className="syl-spinner" style={{ fontSize: '2.5rem', color:'#FFC629' }} />
                 <p className="mt-1 font-semibold" style={{ marginTop: '1rem', fontWeight: 600 }}>Gathering curriculum roster...</p>
               </div>
             ) : filtered.length === 0 ? (
-              <div className="text-center" style={{ padding: '5rem 2rem', background: '#fafafa', border: '1px dashed #cbd5e1', borderRadius: '24px', margin: '2rem' }}>
-                <BiFile style={{ fontSize: '3.5rem', color: '#94a3b8', marginBottom: '1.25rem', opacity: 0.5 }} />
-                <h3 style={{ margin: 0, color: '#334155', fontWeight: 700 }}>No Syllabus Materials Assigned</h3>
-                <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0.5rem 0 1.5rem 0', fontWeight: 500 }}>There are no active course curriculum assignments matching your filters.</p>
-                <button className="btn btn-primary" onClick={handleAdd} style={{ borderRadius: '12px', padding: '0.6rem 1.5rem', fontWeight: 600 }}><BiPlus /> Assign Your First Syllabus</button>
+              <div className="text-center" style={{ padding: '4.5rem 2rem', background: '#181818', border: '1.5px dashed #333333', borderRadius: '24px', margin: '1rem 0' }}>
+                <BiFile style={{ fontSize: '3.5rem', color: '#FFC629', margin: '0 auto 1.25rem', opacity: 0.75 }} />
+                <h3 style={{ margin: 0, color: '#FFC629', fontWeight: 700 }}>No Syllabus Materials Assigned</h3>
+                <p style={{ color: '#CCCCCC', fontSize: '0.88rem', margin: '0.5rem 0 1.5rem 0', fontWeight: 500 }}>There are no active course curriculum assignments matching your filters.</p>
+                <button className="btn btn-primary" onClick={handleAdd} style={{ borderRadius: '12px', padding: '0.65rem 1.5rem', fontWeight: 700 }}><BiPlus /> Assign Your First Syllabus</button>
               </div>
             ) : (
               <DataTable
@@ -513,13 +513,13 @@ const Syllabus = () => {
                           }}>
                             <BiFile size={14} />
                           </div>
-                          <span style={{ fontWeight: 700, color: '#1e1b4b', fontSize: '0.85rem' }}>{syl.title}</span>
+                          <span style={{ fontWeight: 700, color: '#FFFFFF', fontSize: '0.85rem' }}>{syl.title}</span>
                         </div>
                       </td>
                       <td style={{ textAlign: 'left', minWidth: '150px' }}>
                         <div style={{ display: 'inline-flex', flexDirection: 'column', gap: '1px' }}>
-                          <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.82rem' }}>{syl.subjectName || '-'}</span>
-                          <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>Grade: {syl.standardName || '-'}</span>
+                          <span style={{ fontWeight: 700, color: '#FFFFFF', fontSize: '0.82rem' }}>{syl.subjectName || '-'}</span>
+                          <span style={{ fontSize: '0.72rem', color: '#A0A0A0', fontWeight: 600 }}>Grade: {syl.standardName || '-'}</span>
                         </div>
                       </td>
                       <td style={{ textAlign: 'left', minWidth: '180px' }}>
@@ -527,18 +527,18 @@ const Syllabus = () => {
                           <img 
                             src={`https://ui-avatars.com/api/?name=${encodeURIComponent(syl.teacherName || 'T')}&size=64&background=e0e7ff&color=4f46e5&bold=true`} 
                             alt="" 
-                            style={{ width: '30px', height: '30px', borderRadius: '50%', flexShrink: 0, boxShadow: '0 2px 4px rgba(0,0,0,0.05)', border: '1px solid #c7d2fe' }} 
+                            style={{ width: '30px', height: '30px', borderRadius: '50%', flexShrink: 0, boxShadow: '0 2px 4px rgba(0,0,0,0.05)', border: '1px solid #333333' }} 
                           />
-                          <span style={{ fontWeight: 600, color: '#334155', fontSize: '0.82rem' }}>{syl.teacherName || '-'}</span>
+                          <span style={{ fontWeight: 600, color: '#E0E0E0', fontSize: '0.82rem' }}>{syl.teacherName || '-'}</span>
                         </div>
                       </td>
                       <td style={{ textAlign: 'center', minWidth: '120px' }}>
                         <div style={{ minWidth: 100, display: 'flex', flexDirection: 'column', gap: '2px', margin: '0 auto' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>{syl.completedChapters || 0}/{syl.totalChapters || 0} Ch.</span>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#CCCCCC' }}>{syl.completedChapters || 0}/{syl.totalChapters || 0} Ch.</span>
                             <span style={{ fontSize: '0.72rem', fontWeight: 800, color: pct === 100 ? '#10b981' : '#3b82f6' }}>{pct}%</span>
                           </div>
-                          <div style={{ height: '5px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
+                          <div style={{ height: '5px', background: '#262626', borderRadius: '3px', overflow: 'hidden' }}>
                             <div style={{ width: `${pct}%`, height: '100%', background: pct === 100 ? '#10b981' : pct > 50 ? '#3b82f6' : '#f59e0b', borderRadius: '3px', transition: 'width 0.4s ease' }} />
                           </div>
                         </div>
@@ -546,11 +546,11 @@ const Syllabus = () => {
                       <td style={{ textAlign: 'center', minWidth: '130px' }}>
                         {syl.fileType ? (
                           <span style={{ 
-                            background: '#f8fafc', color: '#475569', padding: '2px 6px', border: '1px solid #cbd5e1', 
+                            background: '#1E1E1E', color: '#E0E0E0', padding: '2px 6px', border: '1px solid #333333', 
                             borderRadius: '6px', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', 
                             display: 'inline-flex', alignItems: 'center', gap: '3px' 
                           }}>
-                            <BiFile style={{ color: '#64748b' }} /> {syl.fileType} {syl.fileSize ? `(${syl.fileSize})` : ''}
+                            <BiFile style={{ color: '#FFC629' }} /> {syl.fileType} {syl.fileSize ? `(${syl.fileSize})` : ''}
                           </span>
                         ) : (
                           <span style={{ color: '#94a3b8', fontStyle: 'italic', fontSize: '0.72rem' }}>No Attachment</span>
@@ -629,18 +629,18 @@ const Syllabus = () => {
         {/* ===== CREATION & ASSIGNMENT MODAL ===== */}
         {showModal && (
           <div className="syl-modal-overlay">
-            <div className="syl-modal-content card" style={{ width: '100%', maxWidth: '600px', padding: '2.5rem', borderRadius: '24px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', background: 'white', boxSizing: 'border-box' }}>
-              <div className="flex-between border-bottom pb-05" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1.5px solid #f1f5f9', paddingBottom: '0.75rem' }}>
+            <div className="syl-modal-content card" style={{ width: '100%', maxWidth: '600px', padding: '2.5rem', borderRadius: '24px', border: '1px solid #2A2A2A', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.75)', background: '#141414', boxSizing: 'border-box' }}>
+              <div className="flex-between border-bottom pb-05" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #2A2A2A', paddingBottom: '0.75rem' }}>
                 <div>
-                  <h2 style={{ margin: 0, fontWeight: 800, fontSize: '1.5rem', color: '#1e1b4b', letterSpacing: '-0.02em' }}>{editingSyllabus ? 'Update Syllabus Assignment' : 'Assign Syllabus to Subject'}</h2>
-                  <p className="syl-text-muted syl-text-xs" style={{ margin: '4px 0 0 0', color: '#64748b', fontSize: '0.78rem', fontWeight: 500 }}>Map curriculum templates and files to grade standards.</p>
+                  <h2 style={{ margin: 0, fontWeight: 800, fontSize: '1.5rem', color: '#FFC629', letterSpacing: '-0.02em' }}>{editingSyllabus ? 'Update Syllabus Assignment' : 'Assign Syllabus to Subject'}</h2>
+                  <p className="syl-text-muted syl-text-xs" style={{ margin: '4px 0 0 0', color: '#A0A0A0', fontSize: '0.78rem', fontWeight: 500 }}>Map curriculum templates and files to grade standards.</p>
                 </div>
                 <button 
                   className="syl-btn-icon" 
                   onClick={() => setShowModal(false)} 
-                  style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', border: 'none', cursor: 'pointer', transition: '0.2s', fontSize: '1.1rem' }}
-                  onMouseEnter={e => e.currentTarget.style.background='#e2e8f0'}
-                  onMouseLeave={e => e.currentTarget.style.background='#f1f5f9'}
+                  style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#1E1E1E', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#E0E0E0', border: '1px solid #333333', cursor: 'pointer', transition: '0.2s', fontSize: '1.1rem' }}
+                  onMouseEnter={e => e.currentTarget.style.background='#2A2A2A'}
+                  onMouseLeave={e => e.currentTarget.style.background='#1E1E1E'}
                 >
                   <BiX />
                 </button>
@@ -779,13 +779,13 @@ const Syllabus = () => {
                     className="syl-upload-zone" 
                     onClick={() => fileInputRef.current?.click()}
                     style={{ 
-                      border: '2px dashed #cbd5e1', borderRadius: '16px', padding: '2rem 1.5rem', 
+                      border: '2px dashed #333333', borderRadius: '16px', padding: '2rem 1.5rem', 
                       textAlign: 'center', cursor: 'pointer', transition: 'all 0.2s ease', 
-                      background: '#f8fafc', display: 'flex', flexDirection: 'column', 
+                      background: '#181818', display: 'flex', flexDirection: 'column', 
                       alignItems: 'center', gap: '8px' 
                     }}
-                    onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.background = 'rgba(79,70,229,0.03)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#cbd5e1'; e.currentTarget.style.background = '#f8fafc'; }}
+                    onMouseEnter={e => { e.currentTarget.style.borderColor = '#FFC629'; e.currentTarget.style.background = 'rgba(255,198,41,0.06)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#333333'; e.currentTarget.style.background = '#181818'; }}
                   >
                     <input type="file" ref={fileInputRef} accept=".pdf,.doc,.docx" style={{ display: 'none' }} onChange={e => setSelectedFile(e.target.files[0])} />
                     {selectedFile ? (
@@ -882,21 +882,21 @@ const Syllabus = () => {
         .syl-status-completed { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
         .syl-status-draft { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
         
-        .syl-upload-zone { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 1.5rem; text-align: center; cursor: pointer; transition: .2s; background: #f8fafc; }
-        .syl-upload-zone:hover { border-color: var(--primary); background: rgba(79, 70, 229, 0.04); }
-        .syl-upload-link { color: var(--primary); font-weight: 700; }
-        .syl-btn-icon { font-size: 1.25rem; color: var(--text-muted); padding: .35rem; border-radius: 8px; transition: .2s; cursor: pointer; background: none; border: none; }
-        .syl-btn-icon:hover { background: #f1f5f9; color: var(--primary); }
+        .syl-upload-zone { border: 2px dashed #333333; border-radius: 12px; padding: 1.5rem; text-align: center; cursor: pointer; transition: .2s; background: #181818; }
+        .syl-upload-zone:hover { border-color: #FFC629; background: rgba(255, 198, 41, 0.06); }
+        .syl-upload-link { color: #FFC629; font-weight: 700; }
+        .syl-btn-icon { font-size: 1.25rem; color: #CCCCCC; padding: .35rem; border-radius: 8px; transition: .2s; cursor: pointer; background: none; border: none; }
+        .syl-btn-icon:hover { background: #222222; color: #FFC629; }
         .syl-text-danger { color: #ef4444!important; }
-        .syl-badge-light { background: #f1f5f9; color: #475569; padding: .2rem .6rem; border-radius: .3rem; font-size: .8rem; font-weight: 600; }
+        .syl-badge-light { background: #1E1E1E; color: #E0E0E0; border: 1px solid #2E2E2E; padding: .2rem .6rem; border-radius: .3rem; font-size: .8rem; font-weight: 600; }
         
-        .syl-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1000; animation: fadeIn .2s ease; }
+        .syl-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1000; animation: fadeIn .2s ease; }
         .syl-max-w-600 { width: 100%; max-width: 640px; }
         .syl-modal-content { max-height: 90vh; overflow-y: auto; }
         .syl-form-group { display: flex; flex-direction: column; gap: .35rem; }
-        .syl-form-group label { font-weight: 700; font-size: .85rem; color: #334155; }
-        .syl-form-control { padding: .65rem .75rem; border-radius: 8px; border: 1.5px solid var(--border-light); font-size: .9rem; transition: .2s; }
-        .syl-form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); outline: none; }
+        .syl-form-group label { font-weight: 700; font-size: .85rem; color: #FFC629; }
+        .syl-form-control { padding: .65rem .75rem; border-radius: 8px; border: 1.5px solid #333333; background: #101010; color: #FFFFFF; font-size: .9rem; transition: .2s; }
+        .syl-form-control:focus { border-color: #FFC629; box-shadow: 0 0 0 3px rgba(255, 198, 41, 0.18); outline: none; }
         
         .syl-grid-2 { grid-template-columns: 1fr 1fr; }
         .syl-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
@@ -910,13 +910,13 @@ const Syllabus = () => {
         
         .syl-text-xs { font-size: .75rem; }
         .syl-text-sm { font-size: .85rem; }
-        .syl-text-muted { color: #64748b; }
+        .syl-text-muted { color: #A0A0A0; }
         .syl-font-bold { font-weight: 700; }
-        .text-warning { color: #b45309; }
+        .text-warning { color: #FFC629; }
         
         .syl-flex-end { display: flex; justify-content: flex-end; align-items: center; }
-        .syl-btn-outline { background: transparent; border: 1.5px solid #cbd5e1; color: #334155; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; font-weight: 600; }
-        .syl-btn-outline:hover { border-color: var(--primary); color: var(--primary); background: #f8fafc; }
+        .syl-btn-outline { background: #1A1A1A; border: 1.5px solid #333333; color: #E0E0E0; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .syl-btn-outline:hover { border-color: #FFC629; color: #FFC629; background: #222222; }
         .syl-shadow-sm { box-shadow: var(--shadow-sm); }
         .syl-breadcrumb { font-size: .85rem; color: var(--text-muted); margin-top: .25rem; }
         .syl-spinner { animation: spin 1s linear infinite; }

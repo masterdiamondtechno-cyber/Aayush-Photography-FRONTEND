@@ -13,7 +13,8 @@ import {
   BiXCircle, 
   BiInfoCircle, 
   BiMailSend,
-  BiEnvelope 
+  BiEnvelope,
+  BiSearch
 } from 'react-icons/bi';
 import DataTable from '../../components/common/DataTable';
 import { 
@@ -358,19 +359,26 @@ const Noticeboard = () => {
 
         .stats-row {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
           gap: 1.25rem;
+          margin-bottom: 1.5rem;
         }
 
         .stat-card-notice {
           display: flex;
           align-items: center;
-          gap: 1rem;
-          padding: 1.25rem 1.5rem;
-          background: white;
-          border: 1px solid #e2e8f0;
+          gap: 1.15rem;
+          padding: 1.35rem 1.5rem;
+          background: #141414;
+          border: 1px solid #262626;
           border-radius: 16px;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+          box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+          transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .stat-card-notice:hover {
+          border-color: rgba(255, 198, 41, 0.35);
+          transform: translateY(-2px);
         }
 
         .stat-icon {
@@ -380,32 +388,33 @@ const Noticeboard = () => {
           display: flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
         }
-        .stat-icon.blue { background: #eef2ff; color: #4f46e5; }
-        .stat-icon.green { background: #ecfdf5; color: #059669; }
-        .stat-icon.red { background: #fef2f2; color: #dc2626; }
+        .stat-icon.blue { background: rgba(255, 198, 41, 0.14); color: #FFC629; }
+        .stat-icon.green { background: rgba(16, 185, 129, 0.14); color: #34d399; }
+        .stat-icon.red { background: rgba(239, 68, 68, 0.14); color: #f87171; }
 
         .stat-info p {
           margin: 0;
           font-size: 0.75rem;
-          font-weight: 600;
-          color: #64748b;
+          font-weight: 700;
+          color: #A0A0A0;
           text-transform: uppercase;
-          letter-spacing: 0.04em;
+          letter-spacing: 0.05em;
         }
         .stat-info h3 {
           margin: 0.25rem 0 0;
-          font-size: 1.5rem;
+          font-size: 1.6rem;
           font-weight: 800;
-          color: #0f172a;
+          color: #FFC629;
         }
 
         .workspace-card {
-          background: white;
-          border: 1px solid #e2e8f0;
+          background: #141414;
+          border: 1px solid #262626;
           border-radius: 16px;
           padding: 1.5rem;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
         }
 
         .filter-panel {
@@ -417,103 +426,6 @@ const Noticeboard = () => {
           margin-bottom: 1.5rem;
         }
 
-        .search-input {
-          width: 100%;
-          min-width: 240px;
-          padding: 0.65rem 1rem;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          font-size: 0.9rem;
-          outline: none;
-        }
-        .search-input:focus {
-          border-color: #818cf8;
-          box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
-        }
-
-        .btn-create {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-          color: white;
-          border: none;
-          padding: 0.7rem 1.25rem;
-          border-radius: 12px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s;
-          box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
-        }
-        .btn-create:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
-        }
-
-        /* Stats Section */
-        .stats-row {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-          gap: 20px;
-          margin-bottom: 30px;
-        }
-
-        .stat-card-notice {
-          background: white;
-          padding: 24px;
-          border-radius: 16px;
-          box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
-          border: 1px solid #e2e8f0;
-          display: flex;
-          align-items: center;
-          gap: 20px;
-        }
-
-        .stat-icon {
-          width: 48px;
-          height: 48px;
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .stat-icon.blue { background: rgba(37,99,235,0.1); color: #2563eb; }
-        .stat-icon.green { background: rgba(16,185,129,0.1); color: #10b981; }
-        .stat-icon.red { background: rgba(239,68,68,0.1); color: #ef4444; }
-
-        .stat-info p {
-          margin: 0;
-          font-size: 13px;
-          color: #64748b;
-          font-weight: 600;
-        }
-
-        .stat-info h3 {
-          margin: 4px 0 0;
-          font-size: 24px;
-          font-weight: 800;
-          color: #1e293b;
-        }
-
-        /* Main Workspace */
-        .workspace-card {
-          background: white;
-          border-radius: 16px;
-          padding: 24px;
-          box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-          border: 1px solid #e2e8f0;
-        }
-
-        .filter-panel {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 15px;
-          margin-bottom: 24px;
-          flex-wrap: wrap;
-        }
-
         .search-input-wrapper {
           position: relative;
           min-width: 280px;
@@ -521,63 +433,86 @@ const Noticeboard = () => {
 
         .search-input {
           width: 100%;
-          padding: 9px 12px 9px 36px;
-          border-radius: 8px;
-          border: 1.5px solid #cbd5e1;
-          font-size: 14px;
+          padding: 0.75rem 1rem 0.75rem 2.75rem;
+          border-radius: 12px;
+          border: 1.5px solid #333333;
+          background: #101010;
+          color: #FFFFFF;
+          font-size: 0.9rem;
           outline: none;
           transition: 0.2s;
         }
 
         .search-input:focus {
-          border-color: #2563eb;
-          box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+          border-color: #FFC629;
+          box-shadow: 0 0 0 3px rgba(255, 198, 41, 0.18);
         }
 
         .audience-select {
-          padding: 9px 12px;
-          border-radius: 8px;
-          border: 1.5px solid #cbd5e1;
-          font-size: 14px;
-          background: white;
+          padding: 0.75rem 2.25rem 0.75rem 1rem;
+          border-radius: 12px;
+          border: 1.5px solid #333333;
+          font-size: 0.9rem;
+          background: #101010;
+          color: #FFFFFF;
           outline: none;
-          min-width: 160px;
+          min-width: 170px;
           cursor: pointer;
+        }
+
+        .btn-create {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          background: linear-gradient(135deg, #FFC629 0%, #FFB703 100%);
+          color: #090909;
+          border: none;
+          padding: 0.75rem 1.35rem;
+          border-radius: 12px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: all 0.2s;
+          box-shadow: 0 4px 14px rgba(255, 198, 41, 0.28);
+        }
+        .btn-create:hover {
+          transform: translateY(-1px);
+          background: linear-gradient(135deg, #FFE066 0%, #FFC629 100%);
+          box-shadow: 0 6px 20px rgba(255, 198, 41, 0.42);
         }
 
         /* Notice Badges */
         .notice-badge {
-          padding: 4px 8px;
-          border-radius: 6px;
+          padding: 4px 10px;
+          border-radius: 999px;
           font-size: 11px;
           font-weight: 700;
           text-transform: uppercase;
         }
 
-        .badge-teachers { background: rgba(139, 92, 246, 0.1); color: #8b5cf6; }
-        .badge-students { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
-        .badge-all { background: rgba(100, 116, 139, 0.1); color: #64748b; }
+        .badge-teachers { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.35); }
+        .badge-students { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
+        .badge-all { background: rgba(255, 198, 41, 0.14); color: #FFC629; border: 1px solid rgba(255, 198, 41, 0.3); }
 
         .type-badge {
-          padding: 4px 8px;
-          border-radius: 6px;
+          padding: 4px 10px;
+          border-radius: 999px;
           font-size: 11px;
           font-weight: 700;
         }
 
-        .badge-important { background: #fef2f2; color: #dc2626; border: 1px solid #fee2e2; }
-        .badge-event { background: #fffbeb; color: #d97706; border: 1px solid #fef3c7; }
-        .badge-general { background: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
+        .badge-important { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .badge-event { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+        .badge-general { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
 
         /* Action Buttons */
         .btn-action-icon {
-          background: transparent;
-          border: none;
+          background: #1E1E1E;
+          border: 1px solid #2A2A2A;
           cursor: pointer;
-          color: #64748b;
+          color: #CCCCCC;
           font-size: 18px;
-          padding: 5px;
-          border-radius: 6px;
+          padding: 6px;
+          border-radius: 8px;
           transition: all 0.2s;
           display: inline-flex;
           align-items: center;
@@ -585,13 +520,19 @@ const Noticeboard = () => {
         }
 
         .btn-action-icon:hover {
-          background: #f1f5f9;
-          color: #2563eb;
+          background: #2A2A2A;
+          border-color: #FFC629;
+          color: #FFC629;
+        }
+
+        .btn-action-icon.text-danger {
+          color: #f87171;
         }
 
         .btn-action-icon.text-danger:hover {
           color: #ef4444;
-          background: #fef2f2;
+          border-color: #ef4444;
+          background: rgba(239, 68, 68, 0.12);
         }
 
         /* Modal Overlay */
@@ -601,8 +542,8 @@ const Noticeboard = () => {
           left: 0;
           right: 0;
           bottom: 0;
-          background: rgba(15, 23, 42, 0.6);
-          backdrop-filter: blur(4px);
+          background: rgba(0, 0, 0, 0.72);
+          backdrop-filter: blur(6px);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -611,12 +552,14 @@ const Noticeboard = () => {
         }
 
         .modal-body-content {
-          background: white;
-          border-radius: 16px;
+          background: #141414;
+          border: 1px solid #2A2A2A;
+          color: #FFFFFF;
+          border-radius: 20px;
           padding: 30px;
           width: 100%;
           max-width: 580px;
-          box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+          box-shadow: 0 25px 50px rgba(0,0,0,0.75);
           max-height: 90vh;
           overflow-y: auto;
         }
@@ -626,22 +569,35 @@ const Noticeboard = () => {
           justify-content: space-between;
           align-items: center;
           margin-bottom: 20px;
+          padding-bottom: 12px;
+          border-bottom: 1px solid #262626;
         }
 
         .modal-header h2 {
           margin: 0;
           font-size: 20px;
-          color: #1e293b;
-          font-weight: 700;
+          color: #FFC629;
+          font-weight: 800;
         }
 
         .btn-modal-close {
-          background: transparent;
-          border: none;
-          font-size: 24px;
+          background: #1E1E1E;
+          border: 1px solid #333333;
+          border-radius: 50%;
+          width: 34px;
+          height: 34px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 22px;
           cursor: pointer;
-          color: #64748b;
+          color: #CCCCCC;
           padding: 0;
+        }
+
+        .btn-modal-close:hover {
+          color: #FFC629;
+          border-color: #FFC629;
         }
 
         .form-row {
@@ -653,56 +609,61 @@ const Noticeboard = () => {
 
         .form-control-notice {
           width: 100%;
-          padding: 10px 12px;
-          border-radius: 8px;
-          border: 1.5px solid #cbd5e1;
+          padding: 10px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #333333;
+          background: #101010;
+          color: #FFFFFF;
           font-size: 14px;
           outline: none;
           transition: 0.2s;
         }
 
         .form-control-notice:focus {
-          border-color: #2563eb;
-          box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+          border-color: #FFC629;
+          box-shadow: 0 0 0 3px rgba(255, 198, 41, 0.18);
         }
 
         .form-label {
           display: block;
-          font-weight: 600;
+          font-weight: 700;
           font-size: 13px;
-          color: #334155;
+          color: #FFC629;
           margin-bottom: 6px;
         }
 
         .btn-submit {
-          background: #2563eb;
-          color: white;
-          font-weight: 600;
+          background: linear-gradient(135deg, #FFC629 0%, #FFB703 100%);
+          color: #090909;
+          font-weight: 800;
           padding: 10px 24px;
           border: none;
-          border-radius: 8px;
+          border-radius: 10px;
           cursor: pointer;
           transition: all 0.2s;
+          box-shadow: 0 4px 14px rgba(255, 198, 41, 0.25);
         }
 
         .btn-submit:hover {
-          background: #1d4ed8;
+          background: linear-gradient(135deg, #FFE066 0%, #FFC629 100%);
+          transform: translateY(-1px);
         }
 
         .btn-cancel {
-          background: transparent;
-          border: 1.5px solid #cbd5e1;
-          color: #64748b;
+          background: #1A1A1A;
+          border: 1.5px solid #333333;
+          color: #E0E0E0;
           padding: 10px 20px;
           font-weight: 600;
-          border-radius: 8px;
+          border-radius: 10px;
           cursor: pointer;
           transition: all 0.2s;
         }
 
         .btn-cancel:hover {
-          border-color: #94a3b8;
-          color: #334155;
+          border-color: #FFC629;
+          color: #FFC629;
+          background: #222222;
         }
 
         @keyframes fadeIn {
@@ -760,7 +721,8 @@ const Noticeboard = () => {
       {/* Notice Board Workspace */}
       <div className="workspace-card">
         <div className="filter-panel">
-          <div className="search-input-wrapper">
+          <div className="search-input-wrapper search-box">
+            <BiSearch style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '1.15rem', pointerEvents: 'none', zIndex: 2 }} />
             <input 
               type="text" 
               className="search-input" 
@@ -785,14 +747,14 @@ const Noticeboard = () => {
 
         {loading ? (
           <div style={{ padding: '50px', textAlign: 'center' }}>
-            <div style={{ border: '4px solid #f3f3f3', borderTop: '4px solid #2563eb', borderRadius: '50%', width: '40px', height: '40px', animation: 'spin 1s linear infinite', margin: '0 auto' }} />
-            <p style={{ marginTop: '15px', color: '#64748b', fontWeight: '500' }}>Fetching live board announcements...</p>
+            <div style={{ border: '4px solid #2A2A2A', borderTop: '4px solid #FFC629', borderRadius: '50%', width: '40px', height: '40px', animation: 'spin 1s linear infinite', margin: '0 auto' }} />
+            <p style={{ marginTop: '15px', color: '#A0A0A0', fontWeight: '500' }}>Fetching live board announcements...</p>
           </div>
         ) : filteredNotices.length === 0 ? (
-          <div style={{ padding: '60px', textAlign: 'center', background: '#f8fafc', borderRadius: '12px' }}>
-            <BiEnvelope size={48} color="#94a3b8" style={{ marginBottom: '12px' }} />
-            <h3 style={{ margin: 0, color: '#475569' }}>No announcements published</h3>
-            <p style={{ margin: '8px 0 0', color: '#64748b', fontSize: '14px' }}>Click 'Publish Announcement' to broadcast your first announcement.</p>
+          <div style={{ padding: '60px 24px', textAlign: 'center', background: '#181818', border: '1.5px dashed #333333', borderRadius: '16px' }}>
+            <BiEnvelope size={48} color="#FFC629" style={{ margin: '0 auto 12px', opacity: 0.75 }} />
+            <h3 style={{ margin: 0, color: '#FFC629', fontWeight: 700 }}>No announcements published</h3>
+            <p style={{ margin: '8px 0 0', color: '#CCCCCC', fontSize: '14px' }}>Click &apos;Publish Announcement&apos; to broadcast your first announcement.</p>
           </div>
         ) : (
           <DataTable 
@@ -802,19 +764,20 @@ const Noticeboard = () => {
               <tr key={notice.notificationId}>
                 <td>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <strong style={{ color: '#1e293b', fontSize: '14px' }}>{notice.title}</strong>
-                    <span style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>By {notice.sentBy || "School Administration"}</span>
+                    <strong style={{ color: '#FFFFFF', fontSize: '14px' }}>{notice.title}</strong>
+                    <span style={{ fontSize: '12px', color: '#A0A0A0', marginTop: '2px' }}>By {notice.sentBy || "School Administration"}</span>
                   </div>
                 </td>
-                <td style={{ fontSize: '13px', color: '#475569' }}>
+                <td style={{ fontSize: '13px', color: '#CCCCCC' }}>
                   {notice.sentAt ? new Date(notice.sentAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
                 </td>
                 <td>{getAudienceBadge(notice.targetAudience)}</td>
                 <td>{getTypeBadge(notice.type)}</td>
                 <td>
                   <span style={{ 
-                    background: notice.isActive ? '#dcfce7' : '#f1f5f9', 
-                    color: notice.isActive ? '#15803d' : '#475569',
+                    background: notice.isActive ? 'rgba(16, 185, 129, 0.15)' : '#1E1E1E', 
+                    color: notice.isActive ? '#34d399' : '#A0A0A0',
+                    border: `1px solid ${notice.isActive ? 'rgba(16, 185, 129, 0.3)' : '#333333'}`,
                     padding: '3px 8px',
                     borderRadius: '4px',
                     fontSize: '11px',
@@ -1065,22 +1028,22 @@ const Noticeboard = () => {
       {showViewModal && selectedNotice && (
         <div className="modal-overlay" onClick={() => setShowViewModal(false)}>
           <div className="modal-body-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '500px', padding: '24px' }}>
-            <div className="modal-header" style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: '12px', marginBottom: '15px' }}>
+            <div className="modal-header" style={{ borderBottom: '1px solid #262626', paddingBottom: '12px', marginBottom: '15px' }}>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                   {getTypeBadge(selectedNotice.type)}
                   {getAudienceBadge(selectedNotice.targetAudience)}
                 </div>
-                <h2 style={{ fontSize: '18px', fontWeight: 800, marginTop: '8px', color: '#1e293b' }}>{selectedNotice.title}</h2>
+                <h2 style={{ fontSize: '18px', fontWeight: 800, marginTop: '8px', color: '#FFC629' }}>{selectedNotice.title}</h2>
               </div>
               <button className="btn-modal-close" onClick={() => setShowViewModal(false)}>&times;</button>
             </div>
             
-            <div style={{ minHeight: '100px', fontSize: '14px', lineHeight: '1.6', color: '#334155', whiteSpace: 'pre-wrap', background: '#f8fafc', padding: '16px', borderRadius: '12px', border: '1px solid #f1f5f9' }}>
+            <div style={{ minHeight: '100px', fontSize: '14px', lineHeight: '1.6', color: '#E0E0E0', whiteSpace: 'pre-wrap', background: '#181818', padding: '16px', borderRadius: '12px', border: '1px solid #2A2A2A' }}>
               {selectedNotice.message}
             </div>
 
-            <div style={{ marginTop: '20px', display: 'flex', flexWrap: 'wrap', gap: '15px', fontSize: '12px', color: '#64748b', borderTop: '1px dashed #e2e8f0', paddingTop: '15px' }}>
+            <div style={{ marginTop: '20px', display: 'flex', flexWrap: 'wrap', gap: '15px', fontSize: '12px', color: '#A0A0A0', borderTop: '1px dashed #333333', paddingTop: '15px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <BiUser size={16} /> <strong>Sender:</strong> {selectedNotice.sentBy || "School Administration"}
               </div>

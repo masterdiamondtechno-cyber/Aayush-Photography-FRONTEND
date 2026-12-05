@@ -195,9 +195,9 @@ const StudyMaterial = () => {
   };
 
   const StatCard = ({ icon: Icon, color, label, value, bg }) => (
-    <div className="card sm-shadow-sm sm-padding-1 flex-center sm-gap-1" style={{ justifyContent: 'flex-start', borderLeft: `4px solid ${color}` }}>
+    <div className="card sm-shadow-sm sm-padding-1 flex-center sm-gap-1" style={{ justifyContent: 'flex-start', borderLeft: `4px solid ${color}`, background: '#141414' }}>
       <div className="sm-icon-box" style={{ background: bg }}><Icon size={24} color={color} /></div>
-      <div><p className="sm-text-muted sm-text-xs sm-mb-0">{label}</p><h3 className="sm-mb-0" style={{ color }}>{value}</h3></div>
+      <div><p className="sm-text-muted sm-text-xs sm-mb-0" style={{ color: '#A0A0A0' }}>{label}</p><h3 className="sm-mb-0" style={{ color }}>{value}</h3></div>
     </div>
   );
 
@@ -244,11 +244,11 @@ const StudyMaterial = () => {
                 </div>
               </div>
 
-              <div className="min-w-[240px]">
-                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  <BiSearch className="text-sm" /> Search Keyword
+              <div className="min-w-[260px]">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Search Keyword
                 </label>
-                <div className="relative w-full">
+                <div className="search-box relative w-full">
                   <BiSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-slate-400" />
                   <input
                     type="text"
@@ -267,11 +267,11 @@ const StudyMaterial = () => {
                 <p className="text-sm font-medium">Loading study materials...</p>
               </div>
             ) : filtered.length === 0 ? (
-              <div className="text-center" style={{ padding: '5rem 2rem', background: '#fafafa', border: '1px dashed #cbd5e1', borderRadius: '24px', margin: '2rem' }}>
-                <BiBookOpen style={{ fontSize: '3.5rem', color: '#94a3b8', marginBottom: '1.25rem', opacity: 0.5 }} />
-                <h3 style={{ margin: 0, color: '#334155', fontWeight: 700 }}>No Study Materials Uploaded</h3>
-                <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0.5rem 0 1.5rem 0', fontWeight: 500 }}>There are no active course study materials matching your filters.</p>
-                <button className="btn btn-primary" onClick={handleAdd} style={{ borderRadius: '12px', padding: '0.6rem 1.5rem', fontWeight: 600 }}><BiPlus /> Upload Your First Material</button>
+              <div className="text-center" style={{ padding: '4.5rem 2rem', background: '#181818', border: '1.5px dashed #333333', borderRadius: '24px', margin: '1rem 0' }}>
+                <BiBookOpen style={{ fontSize: '3.5rem', color: '#FFC629', margin: '0 auto 1.25rem', opacity: 0.75 }} />
+                <h3 style={{ margin: 0, color: '#FFC629', fontWeight: 700 }}>No Study Materials Uploaded</h3>
+                <p style={{ color: '#CCCCCC', fontSize: '0.88rem', margin: '0.5rem 0 1.5rem 0', fontWeight: 500 }}>There are no active course study materials matching your filters.</p>
+                <button className="btn btn-primary" onClick={handleAdd} style={{ borderRadius: '12px', padding: '0.65rem 1.5rem', fontWeight: 700 }}><BiPlus /> Upload Your First Material</button>
               </div>
             ) : (
               <div className="sm-table-container">
@@ -301,16 +301,16 @@ const StudyMaterial = () => {
                           }}>
                             <BiBookOpen size={14} />
                           </div>
-                          <span style={{ fontWeight: 700, color: '#1e1b4b', fontSize: '0.85rem' }}>{mat.title}</span>
+                          <span style={{ fontWeight: 700, color: '#FFFFFF', fontSize: '0.85rem' }}>{mat.title}</span>
                         </div>
                       </td>
                       <td style={{ textAlign: 'left' }}><span className="sm-badge-light">{mat.subjectName || '-'}</span></td>
                       <td style={{ textAlign: 'center' }}>
                         <span style={{ 
                           padding: '2px 6px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 700,
-                          background: `${TYPE_COLORS[mat.materialType] || '#64748b'}15`, 
-                          color: TYPE_COLORS[mat.materialType] || '#64748b', 
-                          border: `1px solid ${TYPE_COLORS[mat.materialType] || '#64748b'}30` 
+                          background: `${TYPE_COLORS[mat.materialType] || '#64748b'}25`, 
+                          color: TYPE_COLORS[mat.materialType] || '#CBD5E1', 
+                          border: `1px solid ${TYPE_COLORS[mat.materialType] || '#64748b'}45` 
                         }}>
                           {mat.materialType}
                         </span>
@@ -321,19 +321,19 @@ const StudyMaterial = () => {
                           <img 
                             src={`https://ui-avatars.com/api/?name=${encodeURIComponent(mat.teacherName || 'T')}&size=64&background=e0e7ff&color=4f46e5&bold=true`} 
                             alt="" 
-                            style={{ width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0, boxShadow: '0 2px 4px rgba(0,0,0,0.05)', border: '1px solid #c7d2fe' }} 
+                            style={{ width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0, boxShadow: '0 2px 4px rgba(0,0,0,0.05)', border: '1px solid #333333' }} 
                           />
-                          <span style={{ fontWeight: 600, color: '#334155', fontSize: '0.82rem' }}>{mat.teacherName || '-'}</span>
+                          <span style={{ fontWeight: 600, color: '#E0E0E0', fontSize: '0.82rem' }}>{mat.teacherName || '-'}</span>
                         </div>
                       </td>
-                      <td style={{ textAlign: 'left', fontSize: '0.82rem', color: '#475569' }}>{mat.uploadDate || '-'}</td>
+                      <td style={{ textAlign: 'left', fontSize: '0.82rem', color: '#CCCCCC' }}>{mat.uploadDate || '-'}</td>
                       <td style={{ textAlign: 'center' }}>
                         <span style={{ 
-                          background: '#f8fafc', color: '#475569', padding: '2px 6px', border: '1px solid #cbd5e1', 
+                          background: '#1E1E1E', color: '#E0E0E0', padding: '2px 6px', border: '1px solid #333333', 
                           borderRadius: '6px', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', 
                           display: 'inline-flex', alignItems: 'center', gap: '3px' 
                         }}>
-                          <BiFile style={{ color: '#64748b' }} /> {mat.fileType || 'Doc'} {mat.fileSize ? `(${mat.fileSize})` : ''}
+                          <BiFile style={{ color: '#FFC629' }} /> {mat.fileType || 'Doc'} {mat.fileSize ? `(${mat.fileSize})` : ''}
                         </span>
                       </td>
                       <td style={{ textAlign: 'center', fontWeight: 800, color: 'var(--primary)', fontSize: '0.85rem' }}>{mat.downloadCount || 0}</td>
@@ -542,9 +542,9 @@ const StudyMaterial = () => {
             animation: fadeIn .2s ease;
           }
           .sm-modal-content {
-            background: #ffffff;
-            border: none;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            background: #141414;
+            border: 1px solid #2A2A2A;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
             border-radius: 24px;
             padding: 2.5rem;
             max-height: 90vh;
@@ -552,33 +552,33 @@ const StudyMaterial = () => {
             box-sizing: border-box;
           }
           
-          .sm-upload-zone{border:2px dashed #cbd5e1;border-radius:16px;padding:2rem;text-align:center;cursor:pointer;transition:.2s;background:#f8fafc}
-          .sm-upload-zone:hover{border-color:var(--primary);background:rgba(93,95,239,.03)}
+          .sm-upload-zone{border:2px dashed #333333;border-radius:16px;padding:2rem;text-align:center;cursor:pointer;transition:.2s;background:#181818}
+          .sm-upload-zone:hover{border-color:var(--primary);background:rgba(255,198,41,.06)}
           .sm-upload-link{color:var(--primary);font-weight:700}
-          .sm-btn-icon{font-size:1.2rem;color:var(--text-muted);padding:.3rem;border-radius:6px;transition:.2s;cursor:pointer;background:none;border:none}
-          .sm-btn-icon:hover{background:var(--bg-light);color:var(--primary)}
+          .sm-btn-icon{font-size:1.2rem;color:#CCCCCC;padding:.3rem;border-radius:6px;transition:.2s;cursor:pointer;background:none;border:none}
+          .sm-btn-icon:hover{background:#222222;color:var(--primary)}
           .sm-text-danger{color:var(--danger)!important}
-          .sm-badge-light{background:#f1f5f9;color:#475569;padding:.2rem .6rem;border-radius:.3rem;font-size:.8rem;font-weight:500}
+          .sm-badge-light{background:#1E1E1E;color:#E0E0E0;border:1px solid #2E2E2E;padding:.2rem .6rem;border-radius:.3rem;font-size:.8rem;font-weight:500}
           .sm-max-w-600{width:100%;max-width:640px}
           .sm-form-group{display:flex;flex-direction:column;gap:.35rem}
-          .sm-form-group label{font-weight:700;font-size:.85rem;color:#334155}
-          .sm-form-control{padding:.75rem 1rem;border-radius:12px;border:1.5px solid #cbd5e1;font-size:.9rem;transition:.2s;outline:none}
-          .sm-form-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(93,95,239,.15)}
+          .sm-form-group label{font-weight:700;font-size:.85rem;color:#FFC629}
+          .sm-form-control{padding:.75rem 1rem;border-radius:12px;border:1.5px solid #333333;background:#101010;color:#FFFFFF;font-size:.9rem;transition:.2s;outline:none}
+          .sm-form-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,198,41,.18)}
           .sm-grid-2{display:grid;grid-template-columns:1fr 1fr}.sm-grid-3{display:grid;grid-template-columns:repeat(3,1fr)}
           .sm-gap-1{gap:1.25rem}.sm-mt-2{margin-top:1.5rem}.sm-mb-2{margin-bottom:1.5rem}.sm-mb-1{margin-bottom:.75rem}.sm-mb-0{margin-bottom:0}.sm-mt-1{margin-top:.75rem}.sm-padding-1{padding:1.25rem}
-          .sm-text-xs{font-size:.75rem}.sm-text-sm{font-size:.85rem}.sm-text-muted{color:#64748b}.sm-font-bold{font-weight:700}
+          .sm-text-xs{font-size:.75rem}.sm-text-sm{font-size:.85rem}.sm-text-muted{color:#A0A0A0}.sm-font-bold{font-weight:700}
           .sm-flex-end{display:flex;justify-content:flex-end;align-items:center}
           
           .sm-btn-outline {
-            background: transparent;
-            border: 1.5px solid #cbd5e1;
-            color: #334155;
+            background: #1A1A1A;
+            border: 1.5px solid #333333;
+            color: #E0E0E0;
             padding: 0.6rem 1.2rem;
             border-radius: 12px;
             cursor: pointer;
             font-weight: 600;
           }
-          .sm-btn-outline:hover{border-color:var(--primary);color:var(--primary);background:#f8fafc}
+          .sm-btn-outline:hover{border-color:var(--primary);color:var(--primary);background:#222222}
           .sm-breadcrumb{font-size:.85rem;color:#64748b;margin-top:.25rem}
           .spin{animation:spin 1s linear infinite}
           @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}

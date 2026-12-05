@@ -564,20 +564,20 @@ const Classes = () => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                background: checkedSections.includes(s) ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0,0,0,0.06)',
-                                color: checkedSections.includes(s) ? '#fff' : '#64748b',
+                                background: checkedSections.includes(s) ? 'rgba(9, 9, 9, 0.15)' : 'rgba(255,255,255,0.1)',
+                                color: checkedSections.includes(s) ? '#090909' : '#CCCCCC',
                                 fontSize: '10px',
                                 fontWeight: 'bold',
                                 transition: 'all 0.2s'
                               }}
                               title="Remove section"
                               onMouseEnter={e => {
-                                e.currentTarget.style.background = checkedSections.includes(s) ? 'rgba(255, 255, 255, 0.4)' : 'rgba(239, 68, 68, 0.15)';
-                                e.currentTarget.style.color = checkedSections.includes(s) ? '#fff' : '#ef4444';
+                                e.currentTarget.style.background = checkedSections.includes(s) ? 'rgba(9, 9, 9, 0.28)' : 'rgba(239, 68, 68, 0.2)';
+                                e.currentTarget.style.color = checkedSections.includes(s) ? '#090909' : '#ef4444';
                               }}
                               onMouseLeave={e => {
-                                e.currentTarget.style.background = checkedSections.includes(s) ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0,0,0,0.06)';
-                                e.currentTarget.style.color = checkedSections.includes(s) ? '#fff' : '#64748b';
+                                e.currentTarget.style.background = checkedSections.includes(s) ? 'rgba(9, 9, 9, 0.15)' : 'rgba(255,255,255,0.1)';
+                                e.currentTarget.style.color = checkedSections.includes(s) ? '#090909' : '#CCCCCC';
                               }}
                             >
                               ✕
@@ -587,13 +587,13 @@ const Classes = () => {
                       ))}
                     </div>
                   ) : (
-                    <div style={{ background: '#f8fafc', border: '2px dashed #e2e8f0', borderRadius: '0.75rem', padding: '1.25rem', textAlign: 'center', color: '#64748b', fontSize: '0.9rem', marginTop: '0.5rem', marginBottom: '1.25rem' }}>
+                    <div style={{ background: '#181818', border: '1.5px dashed #333333', borderRadius: '0.75rem', padding: '1.25rem', textAlign: 'center', color: '#A0A0A0', fontSize: '0.9rem', marginTop: '0.5rem', marginBottom: '1.25rem' }}>
                       No sections or batches configured yet.
                     </div>
                   )}
 
-                  <div className="custom-section-card" style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '1rem', padding: '1.25rem', boxShadow: '0 4px 15px rgba(0, 0, 0, 0.03)' }}>
-                    <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', fontWeight: 800, color: '#475569' }}>Create & Add Custom Division</p>
+                  <div className="custom-section-card" style={{ background: '#181818', border: '1px solid #2E2E2E', borderRadius: '1rem', padding: '1.25rem', boxShadow: '0 4px 15px rgba(0, 0, 0, 0.25)' }}>
+                    <p style={{ margin: '0 0 0.65rem 0', fontSize: '0.85rem', fontWeight: 800, color: '#FFC629' }}>Create & Add Custom Division</p>
                     <div className="flex-center gap-0-5 custom-section-entry-row" style={{ width: '100%' }}>
                       <input
                         className="custom-section-input"
@@ -611,25 +611,25 @@ const Classes = () => {
                         style={{
                           flex: 1,
                           height: '46px',
-                          border: '2px solid #e2e8f0',
+                          border: '1.5px solid #333333',
                           borderRadius: '0.75rem',
                           padding: '0 1rem',
                           outline: 'none',
                           fontSize: '0.95rem',
                           fontWeight: 600,
                           textTransform: 'uppercase',
-                          color: '#1e293b',
+                          color: '#FFFFFF',
                           transition: 'all 0.2s ease',
-                          background: '#f8fafc'
+                          background: '#101010'
                         }}
                         onFocus={e => {
-                          e.currentTarget.style.borderColor = 'var(--primary)';
-                          e.currentTarget.style.background = '#ffffff';
-                          e.currentTarget.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.15)';
+                          e.currentTarget.style.borderColor = '#FFC629';
+                          e.currentTarget.style.background = '#101010';
+                          e.currentTarget.style.boxShadow = '0 0 0 3px rgba(255, 198, 41, 0.18)';
                         }}
                         onBlur={e => {
-                          e.currentTarget.style.borderColor = '#e2e8f0';
-                          e.currentTarget.style.background = '#f8fafc';
+                          e.currentTarget.style.borderColor = '#333333';
+                          e.currentTarget.style.background = '#101010';
                           e.currentTarget.style.boxShadow = 'none';
                         }}
                       />
@@ -638,8 +638,8 @@ const Classes = () => {
                         type="button"
                         onClick={handleAddCustomSection}
                         style={{
-                          background: 'linear-gradient(135deg, var(--primary) 0%, #818cf8 100%)',
-                          color: '#fff',
+                          background: 'linear-gradient(135deg, #FFC629 0%, #FFB703 100%)',
+                          color: '#090909',
                           border: 'none',
                           borderRadius: '0.75rem',
                           padding: '0 1.5rem',
@@ -650,23 +650,23 @@ const Classes = () => {
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.25rem',
-                          boxShadow: '0 4px 10px rgba(99, 102, 241, 0.2)',
+                          boxShadow: '0 4px 12px rgba(255, 198, 41, 0.25)',
                           transition: 'all 0.2s ease'
                         }}
                         onMouseEnter={e => {
                           e.currentTarget.style.transform = 'translateY(-1px)';
-                          e.currentTarget.style.boxShadow = '0 6px 15px rgba(99, 102, 241, 0.3)';
+                          e.currentTarget.style.boxShadow = '0 6px 18px rgba(255, 198, 41, 0.4)';
                         }}
                         onMouseLeave={e => {
                           e.currentTarget.style.transform = 'translateY(0)';
-                          e.currentTarget.style.boxShadow = '0 4px 10px rgba(99, 102, 241, 0.2)';
+                          e.currentTarget.style.boxShadow = '0 4px 12px rgba(255, 198, 41, 0.25)';
                         }}
                       >
                         <BiPlus size={18} /> Add
                       </button>
                     </div>
-                    <p className="text-muted text-xs" style={{ marginTop: '0.5rem', marginBottom: 0 }}>
-                      💡 Tip: Type a name and click <b>Add</b> or press <b>Enter</b> to instantly check-allot it.
+                    <p style={{ marginTop: '0.6rem', marginBottom: 0, fontSize: '0.78rem', color: '#A0A0A0' }}>
+                      💡 Tip: Type a name and click <b style={{ color: '#FFC629' }}>Add</b> or press <b style={{ color: '#FFC629' }}>Enter</b> to instantly check-allot it.
                     </p>
                   </div>
                 </div>
@@ -861,10 +861,11 @@ const Classes = () => {
         .modal-content-premium { 
           width: 100%; max-width: 480px; 
           max-height: calc(100vh - 3rem);
-          background: #f8fafc; 
+          background: #141414; 
           border-radius: 1.5rem; 
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
-          border: 1px solid rgba(255, 255, 255, 0.8);
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+          border: 1px solid #2A2A2A;
+          color: #FFFFFF;
           animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
           display: flex;
           flex-direction: column;
@@ -906,17 +907,18 @@ const Classes = () => {
         }
         .modal-content-premium form::-webkit-scrollbar-thumb,
         .modal-content-premium .padding-1-5::-webkit-scrollbar-thumb {
-          background: #cbd5e1;
+          background: #333333;
           border-radius: 3px;
         }
         .modal-content-premium form::-webkit-scrollbar-thumb:hover,
         .modal-content-premium .padding-1-5::-webkit-scrollbar-thumb:hover {
-          background: #94a3b8;
+          background: #555555;
         }
         
         .modal-header-gradient {
-          background: linear-gradient(135deg, var(--primary) 0%, #6366f1 100%);
-          color: white; padding: 1.75rem 1.5rem;
+          background: linear-gradient(135deg, #1C1917 0%, #291E0A 50%, #17140B 100%);
+          border-bottom: 1px solid rgba(255, 198, 41, 0.25);
+          color: #FFC629; padding: 1.75rem 1.5rem;
           position: relative;
         }
 
@@ -970,21 +972,21 @@ const Classes = () => {
         .padding-1-5 { padding: 1.5rem; }
         
         .premium-input {
-          background: #ffffff;
-          border: 2px solid #e2e8f0;
+          background: #101010;
+          border: 1.5px solid #333333;
           border-radius: 0.75rem;
           padding: 0.85rem 1.1rem;
           font-size: 0.95rem;
           font-weight: 500;
-          color: #1e293b;
+          color: #FFFFFF;
           min-height: 48px;
           transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-          box-shadow: 0 1px 2px rgba(0,0,0,0.01);
+          box-shadow: 0 1px 2px rgba(0,0,0,0.2);
         }
         .premium-input:focus {
-          border-color: var(--primary);
-          box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
-          background: #ffffff;
+          border-color: #FFC629;
+          box-shadow: 0 0 0 3px rgba(255, 198, 41, 0.18);
+          background: #101010;
           outline: none;
         }
         
@@ -1000,9 +1002,9 @@ const Classes = () => {
           cursor: pointer;
         }
         .section-checkbox-label {
-          background: #ffffff;
-          border: 2px solid #cbd5e1;
-          color: #64748b;
+          background: #1A1A1A;
+          border: 1.5px solid #333333;
+          color: #E0E0E0;
           border-radius: 0.75rem;
           padding: 0.5rem 1.25rem;
           font-weight: 800;
@@ -1013,29 +1015,30 @@ const Classes = () => {
           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .section-checkbox-wrapper input[type="checkbox"]:checked ~ .section-checkbox-label {
-          background: linear-gradient(135deg, var(--primary) 0%, #818cf8 100%);
-          color: white;
+          background: linear-gradient(135deg, #FFC629 0%, #FFB703 100%);
+          color: #090909;
           border-color: transparent;
-          box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+          box-shadow: 0 4px 12px rgba(255, 198, 41, 0.3);
           transform: translateY(-1px);
         }
         
         .btn-primary-gradient { 
-          background: linear-gradient(135deg, var(--primary) 0%, #6366f1 100%); 
-          border: none; color: white; padding: 0.75rem 1.75rem;
-          border-radius: 0.75rem; font-weight: 700; cursor: pointer;
-          box-shadow: 0 4px 15px rgba(79, 70, 229, 0.25); transition: all 0.3s ease; 
+          background: linear-gradient(135deg, #FFC629 0%, #FFB703 100%); 
+          border: none; color: #090909; padding: 0.75rem 1.75rem;
+          border-radius: 0.75rem; font-weight: 800; cursor: pointer;
+          box-shadow: 0 4px 15px rgba(255, 198, 41, 0.25); transition: all 0.3s ease; 
         }
         .btn-primary-gradient:hover { 
-          transform: translateY(-2px); box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35); 
+          transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255, 198, 41, 0.4); 
+          background: linear-gradient(135deg, #FFE066 0%, #FFC629 100%);
         }
         
         .btn-outline-premium {
-          background: #ffffff; border: 1px solid #cbd5e1;
-          color: #475569; padding: 0.75rem 1.5rem; border-radius: 0.75rem;
+          background: #1A1A1A; border: 1.5px solid #333333;
+          color: #E0E0E0; padding: 0.75rem 1.5rem; border-radius: 0.75rem;
           font-weight: 600; cursor: pointer; transition: all 0.2s ease;
         }
-        .btn-outline-premium:hover { background: #f1f5f9; color: #0f172a; border-color: #94a3b8; }
+        .btn-outline-premium:hover { background: #222222; color: #FFC629; border-color: #FFC629; }
         
         @keyframes slideUp {
           from { opacity: 0; transform: translateY(15px); }

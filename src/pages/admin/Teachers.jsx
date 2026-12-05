@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import DataTable from '../../components/common/DataTable';
-import { getAuthValue } from '../../utils/auth';
+import { getAuthValue, setAuthValue } from '../../utils/auth';
+import { useAcademicYearStore } from '../../store/academicYearStore';
 import { 
   BiPlus, 
   BiSearchAlt, 
@@ -31,7 +32,8 @@ import {
   updateTeacher,
   deleteTeacher,
   changeTeacherStatus,
-  resetTeacherPasswordBulk
+  resetTeacherPasswordBulk,
+  getCurrentAcademicYear
 } from '../../api/api';
 
 /**
@@ -92,18 +94,45 @@ const Teachers = () => {
   const [uploadResult, setUploadResult] = useState(null);
   const uploadFileRef = useRef(null);
 
-  // Derive session variables synchronously
-  let schoolId = toNumber(getAuthValue('schoolId'));
-  let academicYearId = toNumber(getAuthValue('academicYearId'));
+  // Derive session variables synchronously + reactively from store
+  const selectedAcademicYear = useAcademicYearStore((state) => state.selectedAcademicYear);
+  const setActiveAcademicYear = useAcademicYearStore((state) => state.setActiveAcademicYear);
 
-  if (!schoolId || !academicYearId) {
+  let schoolId = toNumber(getAuthValue('schoolId'));
+  let initialAcademicYearId = toNumber(selectedAcademicYear?.academicYearId || getAuthValue('academicYearId'));
+
+  if (!schoolId || !initialAcademicYearId) {
     const payload = parseJwtPayload(localStorage.getItem('token') || sessionStorage.getItem('token'));
     if (payload) {
       if (!schoolId) schoolId = toNumber(payload.schoolId || payload.sid);
-      if (!academicYearId) academicYearId = toNumber(payload.academicYearId || payload.ayi);
+      if (!initialAcademicYearId) initialAcademicYearId = toNumber(payload.academicYearId || payload.ayi);
     }
   }
-  if (!academicYearId) academicYearId = 6; // Safety Fallback
+
+  const [resolvedAcademicYearId, setResolvedAcademicYearId] = useState(initialAcademicYearId);
+  const academicYearId = toNumber(selectedAcademicYear?.academicYearId) || resolvedAcademicYearId;
+
+  useEffect(() => {
+    if (selectedAcademicYear?.academicYearId) {
+      setResolvedAcademicYearId(toNumber(selectedAcademicYear.academicYearId));
+      return;
+    }
+    if (!resolvedAcademicYearId && schoolId) {
+      getCurrentAcademicYear(schoolId)
+        .then((res) => {
+          const yearData = res?.data;
+          const recoveredId = toNumber(yearData?.academicYearId || yearData?.id);
+          if (recoveredId) {
+            setResolvedAcademicYearId(recoveredId);
+            setAuthValue('academicYearId', recoveredId);
+            if (yearData?.academicYearId) {
+              setActiveAcademicYear(yearData);
+            }
+          }
+        })
+        .catch((err) => console.warn('Could not recover current academic year:', err));
+    }
+  }, [selectedAcademicYear, resolvedAcademicYearId, schoolId, setActiveAcademicYear]);
 
   // Form state structure matching AddTeacherDTO.java
   const emptyForm = {
@@ -130,7 +159,11 @@ const Teachers = () => {
     try {
       setLoading(true);
       setError(null);
-      if (!schoolId || !academicYearId) throw new Error('Session context metadata is missing.');
+      if (!schoolId) throw new Error('School session context is missing. Please sign in again.');
+      if (!academicYearId) {
+        setLoading(false);
+        return;
+      }
       const res = await getAllTeachers(schoolId, academicYearId);
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
         setTeachers(res.data || []);
@@ -274,23 +307,27 @@ const Teachers = () => {
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
+    if (!schoolId || !academicYearId) {
+      alert('Session context (School or Academic Year) is missing. Please select an academic year or sign in again.');
+      return;
+    }
     setActionLoading(true);
     try {
       const payload = {
         schoolId: Number(schoolId),
         academicYearId: Number(academicYearId),
-        teacherName: formData.teacherName,
+        teacherName: (formData.teacherName || '').trim(),
         gender: formData.gender || null,
         dateOfBirth: formData.dateOfBirth || null,
-        mobileNumber: formData.mobileNumber,
-        emailId: formData.emailId,
+        mobileNumber: (formData.mobileNumber || '').trim(),
+        emailId: (formData.emailId || '').trim(),
         salaryType: formData.salaryType || null,
         joiningDate: formData.joiningDate || null,
-        annualSalary: formData.annualSalary || null,
-        monthlySalary: formData.monthlySalary || null,
-        paidInHandSalary: formData.paidInHandSalary || null,
-        address: formData.address || null,
-        aadharCardNumber: formData.aadharCardNumber || null,
+        annualSalary: formData.annualSalary ? String(formData.annualSalary).trim() : null,
+        monthlySalary: formData.monthlySalary ? String(formData.monthlySalary).trim() : null,
+        paidInHandSalary: formData.paidInHandSalary ? String(formData.paidInHandSalary).trim() : null,
+        address: formData.address ? formData.address.trim() : null,
+        aadharCardNumber: formData.aadharCardNumber ? formData.aadharCardNumber.trim() : null,
         status: formData.status || 'ACTIVE',
         standardId: formData.standardId ? Number(formData.standardId) : null,
         divisionId: formData.divisionId ? Number(formData.divisionId) : null
@@ -312,7 +349,7 @@ const Teachers = () => {
       }
     } catch (err) {
       console.error('Error saving teacher:', err);
-      alert(err.message || 'Operation failed. Please verify duplicates.');
+      alert(err?.response?.data?.message || err?.message || 'Operation failed. Please verify duplicates.');
     } finally {
       setActionLoading(false);
     }

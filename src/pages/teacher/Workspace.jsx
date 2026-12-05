@@ -17,9 +17,10 @@ import {
   getAllSubjectsBySchool,
   getStudentsBySection,
   createStudyGroup,
-  addStudentsToGroup
+  addStudentsToGroup,
+  getCurrentAcademicYear
 } from '../../api/api';
-import { getAuthValue } from '../../utils/auth';
+import { getAuthValue, setAuthValue } from '../../utils/auth';
 
 
 // ─── Utility Helpers ─────────────────────────────────────────────────────────
@@ -150,25 +151,41 @@ const TeacherWorkspace = () => {
 
   // Extract Session Data on mount
   useEffect(() => {
-    let sId = toNumber(getAuthValue('schoolId'));
-    let ayId = toNumber(getAuthValue('academicYearId'));
-    let tId = toNumber(getAuthValue('teacherId') || getAuthValue('userId'));
+    const initSession = async () => {
+      let sId = toNumber(getAuthValue('schoolId'));
+      let ayId = toNumber(getAuthValue('academicYearId'));
+      let tId = toNumber(getAuthValue('teacherId') || getAuthValue('userId'));
 
-    if (!sId || !ayId || !tId) {
-      const payload = parseJwtPayload(
-        localStorage.getItem('token') || sessionStorage.getItem('token')
-      );
-      if (payload) {
-        if (!sId) sId = toNumber(payload.schoolId || payload.sid);
-        if (!ayId) ayId = toNumber(payload.academicYearId || payload.ayi);
-        if (!tId) tId = toNumber(payload.teacherId || payload.uid);
+      if (!sId || !ayId || !tId) {
+        const payload = parseJwtPayload(
+          localStorage.getItem('token') || sessionStorage.getItem('token')
+        );
+        if (payload) {
+          if (!sId) sId = toNumber(payload.schoolId || payload.sid);
+          if (!ayId) ayId = toNumber(payload.academicYearId || payload.ayi);
+          if (!tId) tId = toNumber(payload.teacherId || payload.uid);
+        }
       }
-    }
 
-    setSchoolId(sId);
-    setAcademicYearId(ayId || 6); // Safety Fallback
-    setTeacherId(tId);
-    console.log("[TeacherWorkspace] Resolved mount session parameters:", { schoolId: sId, academicYearId: ayId || 6, teacherId: tId });
+      if (!ayId && sId) {
+        try {
+          const yearRes = await getCurrentAcademicYear(sId);
+          const recoveredId = toNumber(yearRes?.data?.academicYearId || yearRes?.data?.id);
+          if (recoveredId) {
+            ayId = recoveredId;
+            setAuthValue('academicYearId', recoveredId);
+          }
+        } catch (err) {
+          console.warn('[TeacherWorkspace] Failed to recover academicYearId:', err);
+        }
+      }
+
+      setSchoolId(sId);
+      setAcademicYearId(ayId);
+      setTeacherId(tId);
+      console.log("[TeacherWorkspace] Resolved mount session parameters:", { schoolId: sId, academicYearId: ayId, teacherId: tId });
+    };
+    initSession();
   }, []);
 
   // ─── Data Fetching ─────────────────────────────────────────────────────────

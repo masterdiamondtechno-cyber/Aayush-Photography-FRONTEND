@@ -521,36 +521,36 @@ export default function EmployeePage() {
           </div>
         </div>
 
-        <div className="analytics-card">
+        <div className="analytics-card flex items-center justify-between rounded-2xl border border-[#262626] bg-[#141414] p-6 shadow-sm">
           <div className="card-metrics">
-            <h4>Administrative Payroll</h4>
-            <p className="metric-val">₹{metrics.payroll.toLocaleString('en-IN')}</p>
-            <span className="sub-text">Monthly sum (Active)</span>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#A0A0A0]">Administrative Payroll</h4>
+            <p className="metric-val mt-1 font-['Lexend'] text-2xl font-extrabold text-[#FFC629]">₹{metrics.payroll.toLocaleString('en-IN')}</p>
+            <span className="sub-text text-sm text-[#A0A0A0]">Monthly sum (Active)</span>
           </div>
-          <div className="card-icon-wrapper warning-icon">
+          <div className="card-icon-wrapper warning-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-xl text-[#FFC629]">
             <BiWallet />
           </div>
         </div>
 
         {/* ROLE DIVERSITY PROGRESS STACK */}
-        <div className="analytics-card diversity-card">
+        <div className="analytics-card diversity-card flex items-center rounded-2xl border border-[#262626] bg-[#141414] p-6 shadow-sm">
           <div style={{ width: '100%' }}>
-            <div className="diversity-title-row">
-              <h4>Role Diversity Stack</h4>
-              <span className="diversity-total">{metrics.diversity.length} Roles</span>
+            <div className="diversity-title-row mb-3 flex items-center justify-between gap-2">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#A0A0A0]">Role Diversity Stack</h4>
+              <span className="diversity-total rounded-full bg-[#FFC629]/15 px-2.5 py-0.5 text-xs font-bold text-[#FFC629]">{metrics.diversity.length} Roles</span>
             </div>
-            <div className="stack-bars-container">
+            <div className="stack-bars-container space-y-2.5">
               {metrics.diversity.slice(0, 3).map((item, index) => {
-                const colors = ['#6366f1', '#10b981', '#f59e0b'];
+                const colors = ['#FFC629', '#10b981', '#3b82f6'];
                 return (
                   <div className="stack-bar-row" key={item.name}>
-                    <div className="stack-bar-label">
+                    <div className="stack-bar-label mb-1 flex items-center justify-between text-xs font-semibold text-[#E0E0E0]">
                       <span>{getRoleLabel(item.name)}</span>
                       <span>{item.count} ({item.pct}%)</span>
                     </div>
-                    <div className="progress-track">
+                    <div className="progress-track h-1.5 w-full overflow-hidden rounded-full bg-[#262626]">
                       <div 
-                        className="progress-fill" 
+                        className="progress-fill h-full rounded-full" 
                         style={{ 
                           width: `${item.pct}%`, 
                           background: colors[index % colors.length] 
@@ -561,7 +561,7 @@ export default function EmployeePage() {
                 );
               })}
               {metrics.diversity.length === 0 && (
-                <div style={{ fontSize: '0.8rem', color: '#64748b', textAlign: 'center', paddingTop: '10px' }}>
+                <div style={{ fontSize: '0.82rem', color: '#A0A0A0', textAlign: 'center', paddingTop: '6px' }}>
                   No role diversity tracked yet.
                 </div>
               )}
@@ -571,12 +571,12 @@ export default function EmployeePage() {
       </div>
 
       {/* FILTER & SEARCH PANEL */}
-      <div className="filter-panel">
-        <div className="filter-left">
-          <div className="filter-group">
-            <label>Roster Status:</label>
+      <div className="filter-panel flex flex-col gap-5 rounded-2xl border border-[#262626] bg-[#141414] p-5 shadow-sm lg:flex-row lg:items-end lg:justify-between sm:p-6">
+        <div className="filter-left flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="filter-group flex min-w-[180px] flex-col gap-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-[#FFC629]">Roster Status:</label>
             <select 
-              className="select-control"
+              className="select-control w-full rounded-xl border border-[#333333] bg-[#101010] px-3.5 py-2.5 text-sm font-semibold text-white"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -586,10 +586,10 @@ export default function EmployeePage() {
             </select>
           </div>
 
-          <div className="filter-group">
-            <label>Role Assignment:</label>
+          <div className="filter-group flex min-w-[200px] flex-col gap-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-[#FFC629]">Role Assignment:</label>
             <select 
-              className="select-control"
+              className="select-control w-full rounded-xl border border-[#333333] bg-[#101010] px-3.5 py-2.5 text-sm font-semibold text-white"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
             >
@@ -607,28 +607,28 @@ export default function EmployeePage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '15px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="search-box-wrapper">
-            <BiSearchAlt className="search-icon" />
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="search-box-wrapper relative min-w-[250px] flex-1 sm:w-[290px] sm:flex-initial">
+            <BiSearchAlt className="search-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-[#94a3b8]" />
             <input 
               type="text" 
               placeholder="Search by name, education, contact..."
-              className="search-input"
+              className="search-input w-full rounded-xl border border-[#333333] bg-[#101010] py-2.5 pl-11 pr-4 text-sm font-medium text-white outline-none transition focus:border-[#FFC629]"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
-          <div className="view-toggle-wrapper">
+          <div className="view-toggle-wrapper inline-flex items-center gap-1.5 rounded-xl border border-[#2A2A2A] bg-[#101010] p-1">
             <button 
-              className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+              className={`view-toggle-btn flex h-9 w-9 items-center justify-center rounded-lg transition ${viewMode === 'grid' ? 'active bg-[#FFC629] text-black' : 'text-[#A0A0A0] hover:text-white'}`}
               onClick={() => setViewMode('grid')}
               title="Grid Layout"
             >
               <BiGridAlt size={18} />
             </button>
             <button 
-              className={`view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
+              className={`view-toggle-btn flex h-9 w-9 items-center justify-center rounded-lg transition ${viewMode === 'table' ? 'active bg-[#FFC629] text-black' : 'text-[#A0A0A0] hover:text-white'}`}
               onClick={() => setViewMode('table')}
               title="Table Layout"
             >
@@ -640,24 +640,24 @@ export default function EmployeePage() {
 
       {/* CORE EMPLOYEES DATA AREA */}
       {loading ? (
-        <div className="loading-wrapper py-3">
-          <BiLoader className="spin" style={{ fontSize: '2.5rem', color: 'var(--primary)' }} />
-          <p style={{ marginTop: '12px', fontWeight: 600, color: '#64748b' }}>
+        <div className="loading-wrapper flex flex-col items-center justify-center py-16 text-center">
+          <BiLoader className="spin" style={{ fontSize: '2.5rem', color: '#FFC629' }} />
+          <p style={{ marginTop: '12px', fontWeight: 600, color: '#A0A0A0' }}>
             Retrieving employee directory and roster registers...
           </p>
         </div>
       ) : error ? (
-        <div className="empty-wrapper">
+        <div className="empty-wrapper rounded-2xl border border-[#2A2A2A] bg-[#141414] p-10 text-center">
           <h3>Connection Terminated Unexpectedly</h3>
           <p>{error}</p>
           <button className="btn btn-outline" onClick={fetchEmployees}>Reconnect Database</button>
         </div>
       ) : filteredEmployees.length === 0 ? (
-        <div className="empty-wrapper">
-          <BiUser />
-          <h3>No Employee Records Found</h3>
-          <p>We couldn't find any employees matching your current search or filter query.</p>
-          <button className="btn btn-primary" onClick={handleAddClick}>Register New Staff Member</button>
+        <div className="empty-wrapper flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#333333] bg-[#141414] px-6 py-14 text-center">
+          <BiUser className="text-4xl text-[#FFC629]" />
+          <h3 className="text-lg font-bold text-[#FFC629]">No Employee Records Found</h3>
+          <p className="max-w-md text-sm text-[#CCCCCC]">We couldn&apos;t find any employees matching your current search or filter query.</p>
+          <button className="btn btn-primary mt-2" onClick={handleAddClick}>Register New Staff Member</button>
         </div>
       ) : viewMode === 'grid' ? (
         /* GRID VIEW LAYOUT */
@@ -784,8 +784,8 @@ export default function EmployeePage() {
                           {String(emp.employeeName).charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <span style={{ fontWeight: 700, color: '#0f172a' }}>{emp.employeeName}</span>
-                          <span style={{ display: 'block', fontSize: '0.75rem', color: '#64748b' }}>{emp.education || 'N/A'}</span>
+                          <span style={{ fontWeight: 700, color: '#FFFFFF' }}>{emp.employeeName}</span>
+                          <span style={{ display: 'block', fontSize: '0.75rem', color: '#A0A0A0' }}>{emp.education || 'N/A'}</span>
                         </div>
                       </div>
                     </td>
@@ -1170,17 +1170,17 @@ export default function EmployeePage() {
       {/* CONFIRM DELETE DIALOG */}
       {showDeleteConfirm && (
         <div className="modal-overlay">
-          <div className="modal-content" style={{ maxWidth: '400px', textAlign: 'center' }}>
+          <div className="modal-content" style={{ maxWidth: '400px', textAlign: 'center', padding: '2rem', borderRadius: '20px' }}>
             <BiTrash size={48} style={{ color: '#ef4444', margin: '0 auto 1rem' }} />
             <h2 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>Purge Employee Roster Record?</h2>
-            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-              Are you sure you want to permanently delete the profile of <strong style={{ color: '#0f172a' }}>{showDeleteConfirm.employeeName}</strong>? This administrative purging operation is irreversible.
+            <p style={{ color: '#A0A0A0', fontSize: '0.85rem', marginBottom: '1.5rem', lineHeight: 1.5 }}>
+              Are you sure you want to permanently delete the profile of <strong style={{ color: '#FFFFFF' }}>{showDeleteConfirm.employeeName}</strong>? This administrative purging operation is irreversible.
             </p>
             <div style={{ display: 'flex', gap: '12px' }}>
               <button className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowDeleteConfirm(null)}>Cancel</button>
               <button 
                 className="btn btn-primary" 
-                style={{ flex: 1, background: '#ef4444', boxShadow: '0 4px 14px rgba(239, 68, 68, 0.3)' }}
+                style={{ flex: 1, background: '#ef4444', color: '#FFFFFF', border: 'none', boxShadow: '0 4px 14px rgba(239, 68, 68, 0.3)' }}
                 disabled={actionLoading}
                 onClick={handleConfirmDelete}
               >
@@ -1190,6 +1190,118 @@ export default function EmployeePage() {
           </div>
         </div>
       )}
+
+      <style>{`
+        .employees-page { animation: fadeIn 0.4s ease; }
+        .employees-page .spin { animation: spin 1s linear infinite; }
+        .employees-page .employee-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+          gap: 1.5rem;
+        }
+        .employees-page .employee-card {
+          background: #141414;
+          border: 1px solid #262626;
+          border-radius: 18px;
+          padding: 1.5rem;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+        }
+        .employees-page .employee-card:hover {
+          border-color: rgba(255, 198, 41, 0.5);
+          transform: translateY(-2px);
+          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+        }
+        .employees-page .card-top-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+        }
+        .employees-page .employee-avatar-wrapper { position: relative; }
+        .employees-page .employee-avatar {
+          width: 48px; height: 48px; border-radius: 14px;
+          display: flex; align-items: center; justify-content: center;
+          font-weight: 800; font-size: 1.15rem;
+        }
+        .employees-page .status-badge-dot {
+          position: absolute; bottom: -2px; right: -2px;
+          width: 12px; height: 12px; border-radius: 50%;
+          border: 2px solid #141414;
+        }
+        .employees-page .status-badge-dot.active { background: #10b981; }
+        .employees-page .status-badge-dot.inactive { background: #ef4444; }
+        .employees-page .role-badge {
+          padding: 0.25rem 0.65rem; border-radius: 999px;
+          font-size: 0.72rem; font-weight: 700; border: 1px solid;
+        }
+        .employees-page .edu-text { font-size: 0.85rem; color: #A0A0A0; margin: 0; }
+        .employees-page .contact-info-list { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.25rem; }
+        .employees-page .contact-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #E0E0E0; }
+        .employees-page .contact-row svg { color: #FFC629; flex-shrink: 0; }
+        .employees-page .card-bottom-actions {
+          display: flex; align-items: center; justify-content: space-between;
+          padding-top: 0.85rem; margin-top: auto; border-top: 1px solid #262626;
+        }
+        .employees-page .status-switch-label { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.82rem; font-weight: 700; color: #E0E0E0; }
+        .employees-page .switch-track {
+          width: 38px; height: 22px; border-radius: 999px;
+          background: #333333; padding: 2px; transition: background 0.2s;
+          display: flex; align-items: center;
+        }
+        .employees-page .switch-track.active { background: #10b981; justify-content: flex-end; }
+        .employees-page .switch-thumb { width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; }
+        .employees-page .card-action-btns { display: flex; align-items: center; gap: 0.4rem; }
+        .employees-page .table-card { overflow-x: auto; border-radius: 18px; border: 1px solid #262626; background: #141414; }
+        .employees-page .table-avatar-wrapper { display: flex; align-items: center; gap: 0.75rem; }
+        .employees-page .table-avatar { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
+        .employees-page .table-status-pill { padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
+        .employees-page .table-status-pill.active { background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+        .employees-page .table-status-pill.inactive { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+        .employees-page .modal-overlay {
+          position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+          backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center;
+          z-index: 1100; padding: 1rem;
+        }
+        .employees-page .modal-content {
+          background: #141414; border: 1px solid #2A2A2A; border-radius: 20px;
+          width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; padding: 1.75rem;
+        }
+        .employees-page .modal-header {
+          display: flex; align-items: flex-start; justify-content: space-between;
+          gap: 1rem; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #262626;
+        }
+        .employees-page .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; margin-bottom: 1.25rem; }
+        .employees-page .form-group.full-width { grid-column: 1 / -1; }
+        .employees-page .field-error-msg { display: block; margin-top: 0.35rem; font-size: 0.78rem; color: #ef4444; font-weight: 600; }
+        .employees-page .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 1050; }
+        .employees-page .drawer-panel {
+          position: fixed; top: 0; right: 0; height: 100vh; width: min(440px, 100vw);
+          background: #141414; border-left: 1px solid #2A2A2A; z-index: 1060;
+          display: flex; flex-direction: column; overflow-y: auto;
+        }
+        .employees-page .drawer-header, .employees-page .drawer-footer {
+          display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+          padding: 1.25rem 1.5rem; border-bottom: 1px solid #262626;
+        }
+        .employees-page .drawer-footer { border-bottom: none; border-top: 1px solid #262626; margin-top: auto; }
+        .employees-page .drawer-content { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+        .employees-page .drawer-avatar-section { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.5rem; }
+        .employees-page .drawer-avatar { width: 68px; height: 68px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.65rem; font-weight: 800; }
+        .employees-page .drawer-data-group { background: #181818; border: 1px solid #262626; border-radius: 14px; padding: 1rem 1.25rem; }
+        .employees-page .drawer-group-title { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: #FFC629; margin: 0 0 0.85rem; }
+        .employees-page .drawer-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+        .employees-page .drawer-detail-item { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.88rem; color: #FFFFFF; }
+        .employees-page .drawer-detail-item label { font-size: 0.72rem; margin: 0 !important; color: #A0A0A0 !important; }
+        .employees-page .copyable-wrapper { display: inline-flex; align-items: center; gap: 0.5rem; }
+        .employees-page .copy-btn { background: #262626; color: #FFC629; border-radius: 6px; padding: 0.25rem; display: inline-flex; }
+        @media (max-width: 640px) {
+          .employees-page .form-grid, .employees-page .drawer-detail-grid { grid-template-columns: 1fr; }
+        }
+      `}</style>
     </div>
   );
 }

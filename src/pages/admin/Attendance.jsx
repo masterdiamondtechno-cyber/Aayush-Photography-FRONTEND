@@ -603,6 +603,7 @@ const Attendance = () => {
                   <BiSearchAlt style={{ color: 'var(--text-muted)', fontSize: '1.2rem' }} />
                   <input 
                     type="text" 
+                    className="border-none"
                     placeholder="Search by name or id..." 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}

@@ -416,7 +416,15 @@ body.dark .stat-card-report {
 }
 
 /* 3. Global Input, Select & Form Spacing (Anti-Sticking & Breathable) */
-.app-layout-content input:not([type="checkbox"]):not([type="radio"]),
+@layer base {
+  .app-layout-content input:not([type="checkbox"]):not([type="radio"]),
+  .app-layout-content select,
+  .app-layout-content textarea {
+    padding: 0.75rem 1rem;
+  }
+}
+
+.app-layout-content input:not([type="checkbox"]):not([type="radio"]):not(.border-none),
 .app-layout-content select,
 .app-layout-content textarea {
   background-color: #101010 !important;
@@ -424,7 +432,6 @@ body.dark .stat-card-report {
   color: #FFFFFF !important;
   min-height: 48px;
   border-radius: 12px;
-  padding: 0.75rem 1rem;
   transition: all 0.2s ease;
 }
 

@@ -396,8 +396,8 @@ const Settings = () => {
     <div className="premium-settings-container settings-page space-y-8">
       <div className="premium-header">
         <div className="header-text">
-          <h1 className="font-['Lexend'] text-2xl font-extrabold tracking-tight text-black sm:text-3xl">System Configuration</h1>
-          <p className="subtitle-badge text-sm text-black">Institutional Settings & Security Control Center</p>
+          <h1 className="font-['Lexend'] text-2xl font-extrabold tracking-tight sm:text-3xl">System Configuration</h1>
+          <p className="subtitle-badge text-sm">Institutional Settings & Security Control Center</p>
         </div>
         <div className="glow-bubble shadow-glow"></div>
       </div>
@@ -455,9 +455,13 @@ const Settings = () => {
                     <div className="avatar-ring-outer">
                       <div className="avatar-ring-inner">
                         <img 
-                          src={logoPreview || "/images/green.png"} 
+                          src={logoPreview || "/assets/school_logo_premium_1772187603829.png"} 
                           alt="School Logo" 
                           className="premium-avatar-img"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = "/assets/ayushyachi_photography_logo.png";
+                          }}
                         />
                       </div>
                       <input 
@@ -912,15 +916,15 @@ const Settings = () => {
       </div>
 
       <style>{`
-        /* Root container with sleek aesthetic styles */
+        /* Root container with dark gold luxury aesthetic */
         .premium-settings-container {
           box-sizing: border-box;
           width: 100%;
           max-width: 100%;
           min-width: 0;
-          padding: clamp(1rem, 2.5vw, 2.5rem);
+          padding: clamp(0.5rem, 1.5vw, 1.25rem);
           min-height: 90vh;
-          background: #f8fafc;
+          background: transparent;
           font-family: 'Inter', system-ui, sans-serif;
         }
 
@@ -934,22 +938,23 @@ const Settings = () => {
         .premium-header {
           position: relative;
           margin-bottom: 2.5rem;
-          padding: 2.5rem;
-          background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+          padding: 2.25rem;
+          background: linear-gradient(135deg, #161616 0%, #241C0A 50%, #141414 100%);
+          border: 1px solid rgba(255, 198, 41, 0.28);
           border-radius: 1.25rem;
-          color: white;
+          color: #FFFFFF;
           overflow: hidden;
-          box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.2), 0 8px 10px -6px rgba(79, 70, 229, 0.2);
-        }
-
-        .premium-header .header-text h1,
-        .premium-header .header-text p {
-          color: #000;
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
         }
 
         .premium-header .header-text h1 {
+          color: #FFC629 !important;
           background: none;
-          -webkit-text-fill-color: #000;
+          -webkit-text-fill-color: #FFC629;
+        }
+
+        .premium-header .header-text p {
+          color: #E0E0E0 !important;
         }
 
         .premium-header h1 {
@@ -970,7 +975,7 @@ const Settings = () => {
           position: absolute;
           width: 300px;
           height: 300px;
-          background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 70%);
+          background: radial-gradient(circle, rgba(255, 198, 41, 0.14) 0%, rgba(255, 198, 41, 0) 70%);
           top: -100px;
           right: -100px;
           border-radius: 50%;
@@ -986,11 +991,11 @@ const Settings = () => {
 
         /* Premium sidebar tab controls */
         .premium-sidebar {
-          background: white;
+          background: #141414;
           border-radius: 1rem;
           padding: 0.75rem;
-          border: 1px solid #e2e8f0;
-          box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+          border: 1px solid #262626;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
         }
 
         .settings-nav {
@@ -1009,36 +1014,38 @@ const Settings = () => {
           padding: 0.9rem 1.1rem;
           border-radius: 0.75rem;
           cursor: pointer;
-          color: #64748b;
+          color: #CCCCCC;
           font-weight: 600;
           font-size: 0.95rem;
           transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .settings-nav li:hover {
-          background-color: #f1f5f9;
-          color: #4f46e5;
+          background-color: rgba(255, 198, 41, 0.12);
+          color: #FFC629;
           transform: translateX(3px);
         }
 
         .settings-nav li.active {
-          background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-          color: white;
-          box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+          background: linear-gradient(135deg, #FFC629 0%, #FFB703 100%);
+          color: #090909;
+          font-weight: 800;
+          box-shadow: 0 4px 14px rgba(255, 198, 41, 0.3);
         }
 
         .nav-icon {
           font-size: 1.3rem;
         }
 
-        /* Glassmorphic premium card content */
+        /* Dark gold premium card content */
         .premium-content-card {
-          background: white;
+          background: #141414;
           border-radius: 1.25rem;
           padding: 2.5rem;
-          border: 1px solid #e2e8f0;
-          box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05), 0 4px 6px -4px rgba(0,0,0,0.05);
+          border: 1px solid #262626;
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
           min-height: 520px;
+          color: #E0E0E0;
         }
 
         .settings-pane-content {
@@ -1048,7 +1055,7 @@ const Settings = () => {
         .pane-title {
           font-size: 1.45rem;
           font-weight: 800;
-          color: #1e293b;
+          color: #FFC629;
           margin: 0 0 0.4rem 0;
           display: flex;
           align-items: center;
@@ -1056,12 +1063,12 @@ const Settings = () => {
         }
 
         .title-icon {
-          color: #4f46e5;
+          color: #FFC629;
           font-size: 1.6rem;
         }
 
         .pane-subtitle {
-          color: #64748b;
+          color: #A0A0A0;
           font-size: 0.92rem;
           margin: 0 0 2rem 0;
         }
@@ -1072,10 +1079,10 @@ const Settings = () => {
           align-items: center;
           gap: 2rem;
           margin-bottom: 2.5rem;
-          background: #f8fafc;
+          background: #181818;
           padding: 1.5rem;
           border-radius: 1rem;
-          border: 1px solid #f1f5f9;
+          border: 1px solid #2A2A2A;
         }
 
         .avatar-ring-outer {
@@ -1084,8 +1091,9 @@ const Settings = () => {
           height: 110px;
           border-radius: 50%;
           padding: 4px;
-          background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-          box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+          background: linear-gradient(135deg, #FFC629 0%, #E0AC1B 100%);
+          box-shadow: 0 4px 18px rgba(255, 198, 41, 0.3);
+          flex-shrink: 0;
         }
 
         .avatar-ring-inner {
@@ -1093,7 +1101,7 @@ const Settings = () => {
           height: 100%;
           border-radius: 50%;
           overflow: hidden;
-          background: white;
+          background: #101010;
           padding: 3px;
         }
 
@@ -1111,22 +1119,22 @@ const Settings = () => {
           width: 34px;
           height: 34px;
           border-radius: 50%;
-          background: white;
-          border: 1px solid #cbd5e1;
+          background: #FFC629;
+          border: 1px solid #FFC629;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          color: #4f46e5;
-          box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+          color: #090909;
+          box-shadow: 0 4px 10px rgba(0,0,0,0.4);
           transition: all 0.2s;
         }
 
         .avatar-change-badge:hover {
           transform: scale(1.1);
-          background: #4f46e5;
-          color: white;
-          border-color: #4f46e5;
+          background: #FFE066;
+          color: #090909;
+          border-color: #FFE066;
         }
 
         .camera-badge-icon {
@@ -1136,13 +1144,13 @@ const Settings = () => {
         .avatar-desc h4 {
           margin: 0 0 0.25rem 0;
           font-weight: 700;
-          color: #1e293b;
+          color: #FFFFFF;
         }
 
         .avatar-desc p {
           margin: 0;
           font-size: 0.82rem;
-          color: #64748b;
+          color: #A0A0A0;
         }
 
         /* Form elements styles */
@@ -1173,7 +1181,7 @@ const Settings = () => {
         .form-item-wrapper label {
           font-size: 0.88rem;
           font-weight: 700;
-          color: #475569;
+          color: #FFC629;
         }
 
         .form-item-wrapper input,
@@ -1181,11 +1189,11 @@ const Settings = () => {
         .form-item-wrapper textarea {
           width: 100%;
           padding: 0.8rem 1rem;
-          border: 1.5px solid #cbd5e1;
+          border: 1.5px solid #333333;
           border-radius: 0.75rem;
           font-size: 0.95rem;
-          color: #1e293b;
-          background-color: white;
+          color: #FFFFFF;
+          background-color: #101010;
           transition: all 0.2s;
         }
 
@@ -1193,8 +1201,8 @@ const Settings = () => {
         .form-item-wrapper select:focus,
         .form-item-wrapper textarea:focus {
           outline: none;
-          border-color: #4f46e5;
-          box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+          border-color: #FFC629;
+          box-shadow: 0 0 0 4px rgba(255, 198, 41, 0.16);
         }
 
         .form-item-wrapper textarea {
@@ -1216,7 +1224,7 @@ const Settings = () => {
 
         .status-text-pill.active {
           background: rgba(16, 185, 129, 0.15);
-          color: #059669;
+          color: #34d399;
         }
 
         /* Modern styled buttons */
@@ -1231,14 +1239,16 @@ const Settings = () => {
         }
 
         .btn-glowing-primary {
-          background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-          color: white;
-          box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+          background: linear-gradient(135deg, #FFC629 0%, #FFB703 100%);
+          color: #090909;
+          font-weight: 800;
+          box-shadow: 0 4px 14px rgba(255, 198, 41, 0.3);
         }
 
         .btn-glowing-primary:hover {
           transform: translateY(-2px);
-          box-shadow: 0 6px 20px rgba(79, 70, 229, 0.45);
+          background: linear-gradient(135deg, #FFE066 0%, #FFC629 100%);
+          box-shadow: 0 6px 20px rgba(255, 198, 41, 0.45);
         }
 
         .btn-glowing-success {
@@ -1253,14 +1263,15 @@ const Settings = () => {
         }
 
         .btn-outline {
-          background: transparent;
-          border: 1.5px solid #cbd5e1;
-          color: #475569;
+          background: #1A1A1A;
+          border: 1.5px solid #333333;
+          color: #E0E0E0;
         }
 
         .btn-outline:hover {
-          background: #f8fafc;
-          border-color: #94a3b8;
+          background: #222222;
+          border-color: #FFC629;
+          color: #FFC629;
         }
 
         .form-action-row {
@@ -1271,9 +1282,9 @@ const Settings = () => {
 
         /* Success banner overlay */
         .toast-success-banner {
-          background: rgba(16, 185, 129, 0.1);
-          border: 1px solid rgba(16, 185, 129, 0.25);
-          color: #065f46;
+          background: rgba(16, 185, 129, 0.14);
+          border: 1px solid rgba(16, 185, 129, 0.35);
+          color: #34d399;
           padding: 1rem 1.25rem;
           border-radius: 0.75rem;
           margin-bottom: 2rem;
@@ -1285,7 +1296,7 @@ const Settings = () => {
 
         .toast-icon {
           font-size: 1.4rem;
-          color: #10b981;
+          color: #34d399;
         }
 
         /* Table Roster configuration styles */
@@ -1293,9 +1304,9 @@ const Settings = () => {
           width: 100%;
           overflow-x: auto;
           margin-top: 1.5rem;
-          border: 1px solid #e2e8f0;
+          border: 1px solid #2A2A2A;
           border-radius: 0.85rem;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+          box-shadow: 0 4px 12px rgba(0,0,0,0.3);
         }
 
         .premium-table {
@@ -1305,28 +1316,28 @@ const Settings = () => {
         }
 
         .premium-table th {
-          background: #f8fafc;
+          background: #181818;
           padding: 1rem 1.25rem;
           font-weight: 700;
-          color: #475569;
+          color: #FFC629;
           font-size: 0.88rem;
-          border-bottom: 2px solid #e2e8f0;
+          border-bottom: 1.5px solid #2A2A2A;
         }
 
         .premium-table td {
           padding: 1.1rem 1.25rem;
-          border-bottom: 1px solid #f1f5f9;
+          border-bottom: 1px solid #222222;
           font-size: 0.92rem;
-          color: #334155;
+          color: #FFFFFF;
         }
 
         .premium-row:hover {
-          background-color: #f8fafc;
+          background-color: #1E1E1E;
         }
 
         .bold-column {
           font-weight: 700;
-          color: #1e293b;
+          color: #FFFFFF;
         }
 
         .status-pill {
@@ -1338,14 +1349,14 @@ const Settings = () => {
         }
 
         .status-pill.active {
-          background: rgba(16, 185, 129, 0.1);
-          color: #10b981;
+          background: rgba(16, 185, 129, 0.15);
+          color: #34d399;
         }
 
         .status-pill.inactive,
         .status-pill.archived {
-          background: rgba(100, 116, 139, 0.1);
-          color: #64748b;
+          background: rgba(148, 163, 184, 0.15);
+          color: #A0A0A0;
         }
 
         .premium-badge {
@@ -1356,14 +1367,14 @@ const Settings = () => {
         }
 
         .premium-badge.active-glow {
-          background: #eff6ff;
-          color: #2563eb;
-          border: 1px solid #bfdbfe;
+          background: rgba(255, 198, 41, 0.15);
+          color: #FFC629;
+          border: 1px solid rgba(255, 198, 41, 0.35);
         }
 
         .premium-badge.backup-gray {
-          background: #f1f5f9;
-          color: #64748b;
+          background: #1E1E1E;
+          color: #A0A0A0;
         }
 
         /* Action buttons within tables */
@@ -1375,9 +1386,9 @@ const Settings = () => {
         }
 
         .row-btn {
-          border: 1px solid #cbd5e1;
-          background: white;
-          color: #475569;
+          border: 1px solid #333333;
+          background: #1A1A1A;
+          color: #E0E0E0;
           width: 32px;
           height: 32px;
           border-radius: 6px;
@@ -1389,9 +1400,9 @@ const Settings = () => {
         }
 
         .row-btn:hover {
-          background-color: #f1f5f9;
-          color: #4f46e5;
-          border-color: #4f46e5;
+          background-color: #252525;
+          color: #FFC629;
+          border-color: #FFC629;
         }
 
         .row-btn.btn-activate {
@@ -1400,7 +1411,7 @@ const Settings = () => {
           gap: 0.4rem;
           font-weight: 700;
           font-size: 0.8rem;
-          color: #10b981;
+          color: #34d399;
           border-color: #10b981;
         }
 
@@ -1410,8 +1421,8 @@ const Settings = () => {
         }
 
         .row-btn.btn-archive {
-          color: #ef4444;
-          border-color: rgba(239, 68, 68, 0.25);
+          color: #f87171;
+          border-color: rgba(239, 68, 68, 0.35);
         }
 
         .row-btn.btn-archive:hover {
@@ -1433,23 +1444,23 @@ const Settings = () => {
           gap: 1.25rem;
           padding: 1.25rem;
           border-radius: 1rem;
-          background: white;
-          border: 1px solid #e2e8f0;
-          box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03);
+          background: #181818;
+          border: 1px solid #2A2A2A;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.3);
           transition: all 0.25s;
         }
 
         .holiday-modern-card:hover {
           transform: translateY(-3px);
-          box-shadow: 0 10px 15px -3px rgba(0,0,0,0.06);
-          border-color: #cbd5e1;
+          box-shadow: 0 10px 20px rgba(0,0,0,0.45);
+          border-color: rgba(255, 198, 41, 0.45);
         }
 
         .holiday-icon-box {
           width: 50px;
           height: 50px;
           border-radius: 0.75rem;
-          background: #f1f5f9;
+          background: #222222;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -1459,13 +1470,13 @@ const Settings = () => {
         .holiday-info h4 {
           margin: 0 0 0.25rem 0;
           font-weight: 700;
-          color: #1e293b;
+          color: #FFFFFF;
         }
 
         .holiday-date {
           display: block;
           font-size: 0.85rem;
-          color: #64748b;
+          color: #A0A0A0;
           margin-bottom: 0.5rem;
         }
 
@@ -1478,18 +1489,18 @@ const Settings = () => {
         }
 
         .holiday-badge.national {
-          background: rgba(239, 68, 68, 0.1);
-          color: #ef4444;
+          background: rgba(239, 68, 68, 0.15);
+          color: #f87171;
         }
 
         .holiday-badge.festival {
-          background: rgba(245, 158, 11, 0.1);
-          color: #f59e0b;
+          background: rgba(245, 158, 11, 0.15);
+          color: #FFC629;
         }
 
         .holiday-badge.gazetted {
-          background: rgba(37, 99, 235, 0.1);
-          color: #2563eb;
+          background: rgba(59, 130, 246, 0.15);
+          color: #60a5fa;
         }
 
         /* Premium dialog model cards */
@@ -1499,7 +1510,7 @@ const Settings = () => {
           left: 0;
           width: 100vw;
           height: 100vh;
-          background: rgba(15, 23, 42, 0.6);
+          background: rgba(0, 0, 0, 0.72);
           backdrop-filter: blur(8px);
           display: flex;
           align-items: center;
@@ -1508,25 +1519,27 @@ const Settings = () => {
         }
 
         .premium-modal-card {
-          background: white;
+          background: #141414;
+          border: 1px solid #2A2A2A;
+          color: #FFFFFF;
           border-radius: 1.25rem;
           width: 90%;
           max-width: 480px;
           padding: 2.25rem;
-          box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+          box-shadow: 0 25px 50px rgba(0,0,0,0.75);
         }
 
         /* Modal Header Gradient styling */
         .modal-header-gradient {
-          background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+          background: linear-gradient(135deg, #1C1917 0%, #291E0A 50%, #17140B 100%);
+          border-bottom: 1px solid rgba(255, 198, 41, 0.25);
           padding: 1.75rem 2.25rem;
           margin: -2.25rem -2.25rem 2rem -2.25rem;
           border-top-left-radius: 1.25rem;
           border-top-right-radius: 1.25rem;
-          color: white;
+          color: #FFC629;
           position: relative;
           overflow: hidden;
-          box-shadow: 0 4px 15px rgba(79, 70, 229, 0.15);
         }
 
         .modal-header-title {
@@ -1536,7 +1549,7 @@ const Settings = () => {
           display: flex;
           align-items: center;
           gap: 0.75rem;
-          color: white !important;
+          color: #FFC629 !important;
         }
 
         .modal-header-icon {
@@ -1546,7 +1559,7 @@ const Settings = () => {
         .modal-header-subtitle {
           margin: 0.35rem 0 0 0;
           font-size: 0.88rem;
-          opacity: 0.9;
+          color: #CCCCCC;
           font-weight: 500;
           line-height: 1.4;
         }
@@ -1584,28 +1597,28 @@ const Settings = () => {
           justify-content: center;
           text-align: center;
           padding: 4rem 2rem;
-          background: #f8fafc;
-          border: 2px dashed #cbd5e1;
+          background: #181818;
+          border: 1.5px dashed #333333;
           border-radius: 1rem;
           margin-top: 1.5rem;
           transition: all 0.3s ease;
         }
 
         .premium-empty-state:hover {
-          border-color: #4f46e5;
-          background: #f1f5f9;
+          border-color: #FFC629;
+          background: #1D1D1D;
         }
 
         .empty-icon-wrapper {
           width: 70px;
           height: 70px;
           border-radius: 50%;
-          background: rgba(79, 70, 229, 0.1);
+          background: rgba(255, 198, 41, 0.14);
           display: flex;
           align-items: center;
           justify-content: center;
           margin-bottom: 1.5rem;
-          color: #4f46e5;
+          color: #FFC629;
         }
 
         .empty-icon {
@@ -1615,13 +1628,13 @@ const Settings = () => {
         .premium-empty-state h3 {
           font-size: 1.25rem;
           font-weight: 800;
-          color: #1e293b;
+          color: #FFC629;
           margin: 0 0 0.5rem 0;
         }
 
         .premium-empty-state p {
           max-width: 480px;
-          color: #64748b;
+          color: #CCCCCC;
           font-size: 0.92rem;
           margin: 0 0 2rem 0;
           line-height: 1.6;
@@ -1629,10 +1642,10 @@ const Settings = () => {
 
         /* Pulsating Active dot status badge */
         .premium-badge.active-glow {
-          background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
-          color: #2563eb;
-          border: 1px solid rgba(37, 99, 235, 0.3);
-          box-shadow: 0 0 12px rgba(37, 99, 235, 0.15);
+          background: rgba(255, 198, 41, 0.14);
+          color: #FFC629;
+          border: 1px solid rgba(255, 198, 41, 0.35);
+          box-shadow: 0 0 12px rgba(255, 198, 41, 0.15);
           position: relative;
           padding-left: 1.65rem;
         }
@@ -1646,7 +1659,7 @@ const Settings = () => {
           width: 6px;
           height: 6px;
           border-radius: 50%;
-          background-color: #2563eb;
+          background-color: #FFC629;
           animation: pulse-dot 1.5s infinite;
         }
 
@@ -1658,14 +1671,14 @@ const Settings = () => {
 
         /* Row Action Button Color Coding */
         .row-btn.btn-edit {
-          color: #4f46e5;
-          border-color: rgba(79, 70, 229, 0.25);
+          color: #FFC629;
+          border-color: rgba(255, 198, 41, 0.3);
         }
 
         .row-btn.btn-edit:hover {
-          background: #4f46e5;
-          color: white;
-          border-color: #4f46e5;
+          background: #FFC629;
+          color: #090909;
+          border-color: #FFC629;
         }
 
         /* Transition Animations */

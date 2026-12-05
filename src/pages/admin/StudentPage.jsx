@@ -102,15 +102,15 @@ const StudentPage = () => {
         {/* Search Bar */}
         <div className="card sp-shadow" style={{ padding: '1rem 1.5rem', marginBottom: '1rem' }}>
           <div className="flex-between" style={{ flexWrap: 'wrap', gap: '1rem' }}>
-            <div style={{ position: 'relative' }}>
-              <BiSearchAlt style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+            <div className="search-box" style={{ position: 'relative' }}>
+              <BiSearchAlt style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none', zIndex: 2 }} />
               <input
                 type="text"
                 className="sp-input"
                 placeholder="Search by name, email, phone..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                style={{ paddingLeft: '2.25rem', width: '280px' }}
+                style={{ paddingLeft: '2.75rem', width: '280px' }}
               />
             </div>
             <span className="sp-text-muted" style={{ fontSize: '0.85rem' }}>

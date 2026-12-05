@@ -1,36 +1,58 @@
-import { useState } from 'react';
-import { BiPlayCircle, BiPlus, BiEditAlt, BiTrash, BiPlay, BiCalendar, BiTime, BiDownload, BiSearch, BiFilterAlt } from 'react-icons/bi';
+import { useState, useRef } from 'react';
+import { BiPlayCircle, BiPlus, BiEditAlt, BiTrash, BiPlay, BiCalendar, BiDownload, BiSearch, BiCheck, BiX } from 'react-icons/bi';
 import DataTable from '../../components/common/DataTable';
 
 
 /**
  * Mock data for recorded lectures
  */
-const MOCK_RECORDED_LECTURES = [
-  { id: 'RL001', title: 'Algebra – Quadratic Equations', subject: 'Mathematics', teacher: 'Arvind Verma', class: '10-A', recordedDate: '2026-03-20', duration: '45 min', fileSize: '120 MB', views: 234, status: 'Published' },
-  { id: 'RL002', title: 'Chemical Bonding – Ionic & Covalent', subject: 'Chemistry', teacher: 'Sneha Sharma', class: '12-B', recordedDate: '2026-03-18', duration: '50 min', fileSize: '145 MB', views: 189, status: 'Published' },
-  { id: 'RL003', title: 'Essay Writing – Advanced Techniques', subject: 'English', teacher: 'Raj Kumar', class: '9-C', recordedDate: '2026-03-15', duration: '40 min', fileSize: '98 MB', views: 156, status: 'Published' },
-  { id: 'RL004', title: 'Hindi Vyakaran – Alankar', subject: 'Hindi', teacher: 'Priya Singh', class: '10-A', recordedDate: '2026-03-22', duration: '35 min', fileSize: '85 MB', views: 45, status: 'Processing' },
-  { id: 'RL005', title: 'Data Structures – Binary Trees', subject: 'Computer Science', teacher: 'Vikram Patel', class: '11-A', recordedDate: '2026-03-21', duration: '60 min', fileSize: '180 MB', views: 312, status: 'Published' },
-  { id: 'RL006', title: 'Newton\'s Laws – Applications', subject: 'Physics', teacher: 'Sneha Sharma', class: '11-B', recordedDate: '2026-03-19', duration: '55 min', fileSize: '160 MB', views: 278, status: 'Published' },
-  { id: 'RL007', title: 'Trigonometry Basics', subject: 'Mathematics', teacher: 'Arvind Verma', class: '9-C', recordedDate: '2026-03-23', duration: '42 min', fileSize: '110 MB', views: 0, status: 'Draft' },
+const INITIAL_RECORDED_LECTURES = [
+  { id: 'RL001', title: 'Algebra – Quadratic Equations', subject: 'Mathematics', teacher: 'Arvind Verma', class: '10-A', recordedDate: '2026-03-20', duration: '45 min', fileSize: '120 MB', views: 234, status: 'Published', videoUrl: '' },
+  { id: 'RL002', title: 'Chemical Bonding – Ionic & Covalent', subject: 'Chemistry', teacher: 'Sneha Sharma', class: '12-B', recordedDate: '2026-03-18', duration: '50 min', fileSize: '145 MB', views: 189, status: 'Published', videoUrl: '' },
+  { id: 'RL003', title: 'Essay Writing – Advanced Techniques', subject: 'English', teacher: 'Raj Kumar', class: '9-C', recordedDate: '2026-03-15', duration: '40 min', fileSize: '98 MB', views: 156, status: 'Published', videoUrl: '' },
+  { id: 'RL004', title: 'Hindi Vyakaran – Alankar', subject: 'Hindi', teacher: 'Priya Singh', class: '10-A', recordedDate: '2026-03-22', duration: '35 min', fileSize: '85 MB', views: 45, status: 'Processing', videoUrl: '' },
+  { id: 'RL005', title: 'Data Structures – Binary Trees', subject: 'Computer Science', teacher: 'Vikram Patel', class: '11-A', recordedDate: '2026-03-21', duration: '60 min', fileSize: '180 MB', views: 312, status: 'Published', videoUrl: '' },
+  { id: 'RL006', title: 'Newton\'s Laws – Applications', subject: 'Physics', teacher: 'Sneha Sharma', class: '11-B', recordedDate: '2026-03-19', duration: '55 min', fileSize: '160 MB', views: 278, status: 'Published', videoUrl: '' },
+  { id: 'RL007', title: 'Trigonometry Basics', subject: 'Mathematics', teacher: 'Arvind Verma', class: '9-C', recordedDate: '2026-03-23', duration: '42 min', fileSize: '110 MB', views: 0, status: 'Draft', videoUrl: '' },
 ];
+
+const EMPTY_FORM = {
+  title: '',
+  subject: '',
+  teacher: '',
+  class: '',
+  recordedDate: '',
+  duration: '45 min',
+  status: 'Published',
+};
 
 /**
  * Recorded Lecture Management Page (Admin)
  * Upload, manage and organize recorded lectures
  */
 const RecordedLecture = () => {
+  const [lectures, setLectures] = useState(INITIAL_RECORDED_LECTURES);
   const [showModal, setShowModal] = useState(false);
+  const [editingLecture, setEditingLecture] = useState(null);
+  const [playingLecture, setPlayingLecture] = useState(null);
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [selectedFile, setSelectedFile] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('All');
   const [filterSubject, setFilterSubject] = useState('All');
+  const [feedback, setFeedback] = useState(null);
+  const fileInputRef = useRef(null);
 
-  const totalLectures = MOCK_RECORDED_LECTURES.length;
-  const publishedCount = MOCK_RECORDED_LECTURES.filter(l => l.status === 'Published').length;
-  const totalViews = MOCK_RECORDED_LECTURES.reduce((sum, l) => sum + l.views, 0);
+  const showToast = (message, type = 'success') => {
+    setFeedback({ message, type });
+    setTimeout(() => setFeedback(null), 3000);
+  };
 
-  const filteredLectures = MOCK_RECORDED_LECTURES.filter(l => {
+  const totalLectures = lectures.length;
+  const publishedCount = lectures.filter(l => l.status === 'Published').length;
+  const totalViews = lectures.reduce((sum, l) => sum + l.views, 0);
+
+  const filteredLectures = lectures.filter(l => {
     const matchesSearch = l.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       l.teacher.toLowerCase().includes(searchTerm.toLowerCase()) ||
       l.subject.toLowerCase().includes(searchTerm.toLowerCase());
@@ -39,10 +61,127 @@ const RecordedLecture = () => {
     return matchesSearch && matchesStatus && matchesSubject;
   });
 
-  const subjects = [...new Set(MOCK_RECORDED_LECTURES.map(l => l.subject))];
+  const subjects = [...new Set(lectures.map(l => l.subject))];
+
+  const handleOpenUpload = () => {
+    setEditingLecture(null);
+    setFormData(EMPTY_FORM);
+    setSelectedFile(null);
+    setShowModal(true);
+  };
+
+  const handleEdit = (lecture) => {
+    setEditingLecture(lecture);
+    setFormData({
+      title: lecture.title || '',
+      subject: lecture.subject || '',
+      teacher: lecture.teacher || '',
+      class: lecture.class || '',
+      recordedDate: lecture.recordedDate || '',
+      duration: lecture.duration || '45 min',
+      status: lecture.status || 'Published',
+    });
+    setSelectedFile(null);
+    setShowModal(true);
+  };
+
+  const handleDelete = (lecture) => {
+    if (!window.confirm(`Delete recorded lecture "${lecture.title}"?`)) return;
+    setLectures(prev => prev.filter(item => item.id !== lecture.id));
+    showToast(`Deleted "${lecture.title}"`);
+  };
+
+  const handlePlay = (lecture) => {
+    setLectures(prev =>
+      prev.map(item => (item.id === lecture.id ? { ...item, views: item.views + 1 } : item))
+    );
+    setPlayingLecture({ ...lecture, views: lecture.views + 1 });
+  };
+
+  const handleDownload = (lecture) => {
+    const safeName = lecture.title.replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const a = document.createElement('a');
+    if (lecture.videoUrl) {
+      a.href = lecture.videoUrl;
+      a.download = lecture.fileName || `${safeName}.mp4`;
+    } else {
+      const summary = [
+        `Lecture ID: ${lecture.id}`,
+        `Title: ${lecture.title}`,
+        `Subject: ${lecture.subject}`,
+        `Teacher: ${lecture.teacher}`,
+        `Class: ${lecture.class}`,
+        `Recorded Date: ${lecture.recordedDate}`,
+        `Duration: ${lecture.duration}`,
+        `File Size: ${lecture.fileSize}`,
+        `Status: ${lecture.status}`,
+      ].join('\n');
+      const blob = new Blob([summary], { type: 'text/plain;charset=utf-8' });
+      a.href = URL.createObjectURL(blob);
+      a.download = `${lecture.id}_${safeName}.txt`;
+    }
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast(`Downloading "${lecture.title}"`);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!formData.title.trim() || !formData.subject || !formData.teacher || !formData.class || !formData.recordedDate) {
+      showToast('Please fill in all required lecture details.', 'error');
+      return;
+    }
+
+    const fileUrl = selectedFile ? URL.createObjectURL(selectedFile) : (editingLecture?.videoUrl || '');
+    const fileSize = selectedFile ? `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB` : (editingLecture?.fileSize || '110 MB');
+
+    if (editingLecture) {
+      setLectures(prev =>
+        prev.map(item =>
+          item.id === editingLecture.id
+            ? {
+                ...item,
+                ...formData,
+                fileSize,
+                videoUrl: fileUrl,
+                fileName: selectedFile ? selectedFile.name : item.fileName,
+              }
+            : item
+        )
+      );
+      showToast('Recorded lecture updated successfully!');
+    } else {
+      const nextNum = lectures.reduce((max, item) => {
+        const n = parseInt(String(item.id).replace(/\D/g, ''), 10);
+        return Number.isFinite(n) && n > max ? n : max;
+      }, 0) + 1;
+      const newLecture = {
+        id: `RL${String(nextNum).padStart(3, '0')}`,
+        ...formData,
+        fileSize,
+        views: 0,
+        videoUrl: fileUrl,
+        fileName: selectedFile?.name || '',
+      };
+      setLectures(prev => [newLecture, ...prev]);
+      showToast('Lecture uploaded successfully!');
+    }
+    setShowModal(false);
+    setEditingLecture(null);
+    setSelectedFile(null);
+    setFormData(EMPTY_FORM);
+  };
 
   return (
     <div className="recorded-lecture-page space-y-8">
+      {feedback && (
+        <div className={`rl-toast ${feedback.type}`}>
+          {feedback.type === 'success' ? <BiCheck /> : <BiX />}
+          <span>{feedback.message}</span>
+        </div>
+      )}
+
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0 space-y-1.5">
           <h1 className="font-['Lexend'] text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Recorded Lectures</h1>
@@ -50,7 +189,7 @@ const RecordedLecture = () => {
         </div>
         <button
           className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 transition hover:from-indigo-700 hover:to-violet-700"
-          onClick={() => setShowModal(true)}
+          onClick={handleOpenUpload}
         >
           <BiPlus className="text-lg" /> Upload Lecture
         </button>
@@ -87,27 +226,27 @@ const RecordedLecture = () => {
       </div>
 
       {/* Lectures List Card */}
-      <div className="card shadow-sm" style={{ marginTop: '2rem', padding: '0', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(10px)' }}>
+      <div className="card shadow-sm" style={{ marginTop: '2rem', padding: '0', background: '#141414' }}>
         <div style={{ padding: '1.5rem' }}>
           {/* Filter Bar */}
           <div className="flex-between" style={{ marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-            <div className="flex-center rl-gap-1">
+            <div className="flex-center rl-gap-1" style={{ flexWrap: 'wrap' }}>
               <div className="rl-search-box" style={{ position: 'relative' }}>
-                <BiSearch style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+                <BiSearch style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none', zIndex: 2 }} />
                 <input
                   type="text"
                   className="rl-form-control rl-text-sm"
                   placeholder="Search lectures..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{ paddingLeft: '2.25rem', width: '260px' }}
+                  style={{ paddingLeft: '2.75rem', width: '260px' }}
                 />
               </div>
               <select
                 className="rl-form-control rl-text-sm"
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                style={{ width: '140px' }}
+                style={{ width: '150px' }}
               >
                 <option value="All">All Status</option>
                 <option value="Published">Published</option>
@@ -118,14 +257,14 @@ const RecordedLecture = () => {
                 className="rl-form-control rl-text-sm"
                 value={filterSubject}
                 onChange={(e) => setFilterSubject(e.target.value)}
-                style={{ width: '160px' }}
+                style={{ width: '170px' }}
               >
                 <option value="All">All Subjects</option>
                 {subjects.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
             <div className="rl-text-muted rl-text-sm">
-              Showing <strong>{filteredLectures.length}</strong> of {MOCK_RECORDED_LECTURES.length} lectures
+              Showing <strong>{filteredLectures.length}</strong> of {lectures.length} lectures
             </div>
           </div>
 
@@ -139,7 +278,7 @@ const RecordedLecture = () => {
               <div key="duration" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', minWidth: '80px' }}>Duration</div>,
               <div key="views" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', minWidth: '70px' }}>Views</div>,
               <div key="status" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', minWidth: '100px' }}>Status</div>,
-              <div key="actions" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', minWidth: '120px' }}>Actions</div>
+              <div key="actions" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', minWidth: '150px' }}>Actions</div>
             ]}
             data={filteredLectures}
             renderRow={(lecture) => (
@@ -159,7 +298,7 @@ const RecordedLecture = () => {
                 <td style={{ textAlign: 'left', minWidth: '110px' }}><span className="rl-badge-light">{lecture.subject}</span></td>
                 <td style={{ textAlign: 'left', minWidth: '140px' }}>
                   <div className="flex-center rl-gap-1" style={{ justifyContent: 'flex-start' }}>
-                    <img src={`https://ui-avatars.com/api/?name=${lecture.teacher}&size=28&background=5d5fef&color=fff`} alt="" style={{ borderRadius: '50%', width: '28px', height: '28px' }} />
+                    <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(lecture.teacher)}&size=28&background=5d5fef&color=fff`} alt="" style={{ borderRadius: '50%', width: '28px', height: '28px' }} />
                     <span className="rl-text-sm">{lecture.teacher}</span>
                   </div>
                 </td>
@@ -174,12 +313,12 @@ const RecordedLecture = () => {
                     {lecture.status}
                   </span>
                 </td>
-                <td style={{ textAlign: 'center', minWidth: '120px' }}>
+                <td style={{ textAlign: 'center', minWidth: '150px' }}>
                   <div className="flex-center rl-gap-1" style={{ justifyContent: 'center' }}>
-                    <button className="rl-btn-icon" title="Play"><BiPlay /></button>
-                    <button className="rl-btn-icon" title="Download"><BiDownload /></button>
-                    <button className="rl-btn-icon" title="Edit"><BiEditAlt /></button>
-                    <button className="rl-btn-icon rl-text-danger" title="Delete"><BiTrash /></button>
+                    <button type="button" className="rl-btn-icon" title="Play Lecture" onClick={() => handlePlay(lecture)}><BiPlay /></button>
+                    <button type="button" className="rl-btn-icon" title="Download Lecture" onClick={() => handleDownload(lecture)}><BiDownload /></button>
+                    <button type="button" className="rl-btn-icon" title="Edit Lecture" onClick={() => handleEdit(lecture)}><BiEditAlt /></button>
+                    <button type="button" className="rl-btn-icon rl-text-danger" title="Delete Lecture" onClick={() => handleDelete(lecture)}><BiTrash /></button>
                   </div>
                 </td>
               </tr>
@@ -188,75 +327,164 @@ const RecordedLecture = () => {
         </div>
       </div>
 
-      {/* Upload Lecture Modal */}
+      {/* Play Lecture Preview Modal */}
+      {playingLecture && (
+        <div className="rl-modal-overlay" onClick={() => setPlayingLecture(null)}>
+          <div className="rl-modal-content card rl-max-w-600" onClick={(e) => e.stopPropagation()}>
+            <div className="flex-between rl-mb-1">
+              <div>
+                <h2 style={{ margin: 0 }}>{playingLecture.title}</h2>
+                <p className="rl-text-muted rl-text-xs" style={{ marginTop: '0.25rem' }}>
+                  {playingLecture.subject} • {playingLecture.teacher} • Class {playingLecture.class} • {playingLecture.duration}
+                </p>
+              </div>
+              <button type="button" className="rl-btn-icon" onClick={() => setPlayingLecture(null)} style={{ fontSize: '1.5rem' }}>&times;</button>
+            </div>
+            <div style={{ background: '#0A0A0A', borderRadius: '14px', border: '1px solid #2A2A2A', overflow: 'hidden', marginTop: '1rem' }}>
+              {playingLecture.videoUrl ? (
+                <video src={playingLecture.videoUrl} controls autoPlay style={{ width: '100%', maxHeight: '340px' }} />
+              ) : (
+                <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+                  <BiPlayCircle size={56} color="#FFC629" />
+                  <div style={{ fontWeight: 700, color: '#FFFFFF' }}>{playingLecture.title}</div>
+                  <div style={{ fontSize: '0.85rem', color: '#A0A0A0' }}>
+                    Recorded on {new Date(playingLecture.recordedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} • {playingLecture.fileSize} • {playingLecture.views} views
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="rl-flex-end rl-gap-1 rl-mt-1">
+              <button type="button" className="btn rl-btn-outline" onClick={() => handleDownload(playingLecture)}>
+                <BiDownload /> Download
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => setPlayingLecture(null)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Upload / Edit Lecture Modal */}
       {showModal && (
         <div className="rl-modal-overlay">
           <div className="rl-modal-content card rl-max-w-600">
             <div className="flex-between rl-mb-1">
-              <h2>Upload Recorded Lecture</h2>
-              <button className="rl-btn-icon" onClick={() => setShowModal(false)} style={{ fontSize: '1.5rem' }}>&times;</button>
+              <h2>{editingLecture ? 'Edit Recorded Lecture' : 'Upload Recorded Lecture'}</h2>
+              <button type="button" className="rl-btn-icon" onClick={() => setShowModal(false)} style={{ fontSize: '1.5rem' }}>&times;</button>
             </div>
-            <form className="grid rl-gap-1 rl-mt-1" onSubmit={(e) => e.preventDefault()}>
+            <form className="grid rl-gap-1 rl-mt-1" onSubmit={handleSubmit}>
               <div className="rl-form-group">
-                <label>Lecture Title</label>
-                <input type="text" className="rl-form-control" placeholder="e.g. Algebra – Quadratic Equations" />
+                <label>Lecture Title *</label>
+                <input
+                  type="text"
+                  className="rl-form-control"
+                  placeholder="e.g. Algebra – Quadratic Equations"
+                  value={formData.title}
+                  onChange={e => setFormData(p => ({ ...p, title: e.target.value }))}
+                  required
+                />
               </div>
               <div className="grid rl-grid-2 rl-gap-1">
                 <div className="rl-form-group">
-                  <label>Subject</label>
-                  <select className="rl-form-control">
+                  <label>Subject *</label>
+                  <select
+                    className="rl-form-control"
+                    value={formData.subject}
+                    onChange={e => setFormData(p => ({ ...p, subject: e.target.value }))}
+                    required
+                  >
                     <option value="">Select Subject</option>
-                    <option>Mathematics</option>
-                    <option>Physics</option>
-                    <option>Chemistry</option>
-                    <option>English</option>
-                    <option>Hindi</option>
-                    <option>Computer Science</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Physics">Physics</option>
+                    <option value="Chemistry">Chemistry</option>
+                    <option value="English">English</option>
+                    <option value="Hindi">Hindi</option>
+                    <option value="Computer Science">Computer Science</option>
                   </select>
                 </div>
                 <div className="rl-form-group">
-                  <label>Teacher</label>
-                  <select className="rl-form-control">
+                  <label>Teacher *</label>
+                  <select
+                    className="rl-form-control"
+                    value={formData.teacher}
+                    onChange={e => setFormData(p => ({ ...p, teacher: e.target.value }))}
+                    required
+                  >
                     <option value="">Select Teacher</option>
-                    <option>Arvind Verma</option>
-                    <option>Sneha Sharma</option>
-                    <option>Raj Kumar</option>
-                    <option>Priya Singh</option>
-                    <option>Vikram Patel</option>
+                    <option value="Arvind Verma">Arvind Verma</option>
+                    <option value="Sneha Sharma">Sneha Sharma</option>
+                    <option value="Raj Kumar">Raj Kumar</option>
+                    <option value="Priya Singh">Priya Singh</option>
+                    <option value="Vikram Patel">Vikram Patel</option>
                   </select>
                 </div>
               </div>
-              <div className="grid rl-grid-2 rl-gap-1">
+              <div className="grid rl-grid-3 rl-gap-1">
                 <div className="rl-form-group">
-                  <label>Class</label>
-                  <select className="rl-form-control">
+                  <label>Class *</label>
+                  <select
+                    className="rl-form-control"
+                    value={formData.class}
+                    onChange={e => setFormData(p => ({ ...p, class: e.target.value }))}
+                    required
+                  >
                     <option value="">Select Class</option>
-                    <option>9-C</option>
-                    <option>10-A</option>
-                    <option>10-B</option>
-                    <option>11-A</option>
-                    <option>11-B</option>
-                    <option>12-A</option>
-                    <option>12-B</option>
+                    <option value="9-C">9-C</option>
+                    <option value="10-A">10-A</option>
+                    <option value="10-B">10-B</option>
+                    <option value="11-A">11-A</option>
+                    <option value="11-B">11-B</option>
+                    <option value="12-A">12-A</option>
+                    <option value="12-B">12-B</option>
                   </select>
                 </div>
                 <div className="rl-form-group">
-                  <label>Recorded Date</label>
-                  <input type="date" className="rl-form-control" />
+                  <label>Recorded Date *</label>
+                  <input
+                    type="date"
+                    className="rl-form-control"
+                    value={formData.recordedDate}
+                    onChange={e => setFormData(p => ({ ...p, recordedDate: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="rl-form-group">
+                  <label>Status</label>
+                  <select
+                    className="rl-form-control"
+                    value={formData.status}
+                    onChange={e => setFormData(p => ({ ...p, status: e.target.value }))}
+                  >
+                    <option value="Published">Published</option>
+                    <option value="Processing">Processing</option>
+                    <option value="Draft">Draft</option>
+                  </select>
                 </div>
               </div>
               <div className="rl-form-group">
-                <label>Upload Video File</label>
-                <div className="rl-upload-zone">
-                  <BiPlayCircle size={36} color="#94a3b8" />
-                  <p className="rl-text-muted rl-text-sm" style={{ margin: '0.5rem 0 0' }}>Drag & drop video file or <span className="rl-upload-link">Browse</span></p>
+                <label>Upload Video File {editingLecture ? '(optional)' : ''}</label>
+                <div className="rl-upload-zone" onClick={() => fileInputRef.current?.click()}>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="video/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                  />
+                  <BiPlayCircle size={36} color="#FFC629" />
+                  <p className="rl-text-muted rl-text-sm" style={{ margin: '0.5rem 0 0' }}>
+                    {selectedFile ? (
+                      <span style={{ color: '#FFC629', fontWeight: 700 }}>{selectedFile.name}</span>
+                    ) : (
+                      <>Drag &amp; drop video file or <span className="rl-upload-link">Browse</span></>
+                    )}
+                  </p>
                   <p className="rl-text-muted rl-text-xs">Supports MP4, AVI, MKV (max 500MB)</p>
                 </div>
               </div>
               <div className="rl-flex-end rl-gap-1 rl-mt-1">
-                <button className="btn rl-btn-outline" onClick={() => setShowModal(false)}>Cancel</button>
-                <button className="btn btn-primary" onClick={() => { alert('Lecture uploaded successfully!'); setShowModal(false); }}>
-                  <BiPlus /> Upload Lecture
+                <button type="button" className="btn rl-btn-outline" onClick={() => setShowModal(false)}>Cancel</button>
+                <button type="submit" className="btn btn-primary">
+                  <BiPlus /> {editingLecture ? 'Save Changes' : 'Upload Lecture'}
                 </button>
               </div>
             </form>
@@ -266,6 +494,13 @@ const RecordedLecture = () => {
 
       <style>{`
         .recorded-lecture-page { animation: fadeIn 0.5s ease; }
+        .rl-toast {
+          position: fixed; top: 20px; right: 20px; z-index: 2000;
+          padding: 0.75rem 1.25rem; border-radius: 10px; font-size: 0.9rem; font-weight: 600;
+          display: flex; align-items: center; gap: 0.5rem; box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+        .rl-toast.success { background: #102a1d; color: #34d399; border: 1px solid #059669; }
+        .rl-toast.error { background: #2c1215; color: #f87171; border: 1px solid #dc2626; }
 
         /* Stats icon box */
         .rl-icon-box { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
@@ -286,18 +521,18 @@ const RecordedLecture = () => {
         }
 
         /* Upload zone */
-        .rl-upload-zone { border: 2px dashed var(--border-light); border-radius: 12px; padding: 2rem; text-align: center; cursor: pointer; transition: 0.2s; }
-        .rl-upload-zone:hover { border-color: var(--primary); background: rgba(93, 95, 239, 0.03); }
-        .rl-upload-link { color: var(--primary); font-weight: 600; cursor: pointer; }
+        .rl-upload-zone { border: 2px dashed #333333; background: #181818; border-radius: 12px; padding: 2rem; text-align: center; cursor: pointer; transition: 0.2s; }
+        .rl-upload-zone:hover { border-color: #FFC629; background: rgba(255, 198, 41, 0.06); }
+        .rl-upload-link { color: #FFC629; font-weight: 600; cursor: pointer; }
 
         /* Table action icons */
-        .rl-btn-icon { font-size: 1.2rem; color: var(--text-muted); padding: 0.3rem; border-radius: 6px; transition: 0.2s; cursor: pointer; background: none; border: none; }
-        .rl-btn-icon:hover { background: var(--bg-light); color: var(--primary); }
-        .rl-text-danger { color: var(--danger) !important; }
-        .rl-text-danger:hover { color: #b91c1c !important; }
+        .rl-btn-icon { font-size: 1.2rem; color: #CCCCCC; padding: 0.4rem; border-radius: 8px; transition: 0.2s; cursor: pointer; background: #1E1E1E; border: 1px solid #2A2A2A; display: inline-flex; align-items: center; justify-content: center; }
+        .rl-btn-icon:hover { background: #2A2A2A; color: #FFC629; border-color: #FFC629; }
+        .rl-text-danger { color: #f87171 !important; }
+        .rl-text-danger:hover { color: #ef4444 !important; border-color: #ef4444 !important; }
 
         /* Badges */
-        .rl-badge-light { background: #f1f5f9; color: #475569; padding: 0.2rem 0.6rem; border-radius: 0.3rem; font-size: 0.8rem; font-weight: 500; }
+        .rl-badge-light { background: #1E1E1E; color: #E0E0E0; border: 1px solid #2E2E2E; padding: 0.25rem 0.65rem; border-radius: 0.4rem; font-size: 0.8rem; font-weight: 600; }
 
         /* Modal */
         .rl-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; animation: fadeIn 0.2s ease; }

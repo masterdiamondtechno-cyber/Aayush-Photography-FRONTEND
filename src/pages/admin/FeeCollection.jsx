@@ -406,8 +406,8 @@ const FeeCollection = () => {
               <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
                 <div className="flex-center gap-1">
                   <div className="search-box" style={{ position: 'relative' }}>
-                    <BiSearch style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-                    <input type="text" className="form-control text-sm" placeholder="Search by name, receipt, class..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ paddingLeft: '2.25rem', width: '260px' }} />
+                    <BiSearch style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none', zIndex: 2 }} />
+                    <input type="text" className="form-control text-sm" placeholder="Search by name, receipt, class..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ paddingLeft: '2.75rem', width: '260px' }} />
                   </div>
                   <select className="form-control text-sm" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} style={{ width: '140px' }}>
                     <option value="All">All Status</option>
@@ -496,9 +496,9 @@ const FeeCollection = () => {
           <div className="card shadow-sm" style={{ marginTop: '2rem', padding: '0', background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(10px)' }}>
             <div style={{ padding: '1.5rem' }}>
               <div className="flex" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
-                <div style={{ position: 'relative' }}>
-                  <BiSearch style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-                  <input type="text" className="form-control text-sm" placeholder="Search paid records..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ paddingLeft: '2.25rem', width: '280px' }} />
+                <div className="search-box" style={{ position: 'relative' }}>
+                  <BiSearch style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none', zIndex: 2 }} />
+                  <input type="text" className="form-control text-sm" placeholder="Search paid records..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ paddingLeft: '2.75rem', width: '280px' }} />
                 </div>
                 <div className="text-muted text-sm">
                   <strong>{records.filter(r => (r.status || '').toUpperCase() === 'PAID' && (r.studentName || '').toLowerCase().includes(searchTerm.toLowerCase())).length}</strong> paid records
