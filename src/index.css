@@ -508,7 +508,7 @@ table tbody tr:nth-child(even):hover td, .table tbody tr:nth-child(even):hover t
   color: #64748b;
 }
 .form-group { margin-bottom: 1.5rem; }
-.form-group label {
+.form-group label:not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label) {
   display: block;
   margin-bottom: 0.6rem;
   font-size: 0.875rem;
@@ -991,9 +991,9 @@ main b {
 }
 
 /* Form labels everywhere */
-.app-layout-content label,
-.portal-shell label,
-main label {
+.app-layout-content label:not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label),
+.portal-shell label:not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label),
+main label:not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label) {
   color: #FFC629 !important;
   font-weight: 700 !important;
 }
@@ -1136,11 +1136,11 @@ main input.border-none {
 }
 
 /* Form labels across all pages, layouts, and auth views (Strict Anti-Sticking) */
-.auth-viewport-wrapper label:not(.checkbox-label):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])),
-.app-layout-content label:not(.checkbox-label):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])),
-.portal-shell label:not(.checkbox-label):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])),
-main label:not(.checkbox-label):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])),
-form label:not(.checkbox-label):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])) {
+.auth-viewport-wrapper label:not(.checkbox-label):not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])),
+.app-layout-content label:not(.checkbox-label):not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])),
+.portal-shell label:not(.checkbox-label):not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])),
+main label:not(.checkbox-label):not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])),
+form label:not(.checkbox-label):not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label):not(:has(input[type="checkbox"])):not(:has(input[type="radio"])) {
   display: block !important;
   margin-bottom: 0.75rem !important;
   color: #FFC629 !important;

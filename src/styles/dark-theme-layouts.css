@@ -308,7 +308,7 @@ body.dark .stat-card-report {
   margin-bottom: 1.5rem;
 }
 
-.form-group label {
+.form-group label:not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label) {
   display: block;
   margin-bottom: 0.65rem;
   font-size: 0.875rem;
@@ -538,7 +538,7 @@ form {
   color: #F5E6BE !important;
 }
 
-.app-layout-content label {
+.app-layout-content label:not(.section-checkbox-label):not(.absent-checkbox-label):not(.status-switch-label) {
   color: #FFC629 !important;
   font-weight: 700 !important;
 }

@@ -1,4 +1,5 @@
- const DEV_API_ORIGIN = 'http://localhost:8080/';
+// Use relative paths in Vite dev mode so requests go through the dev proxy without CORS issues.
+const DEV_API_ORIGIN = '';
 const PROD_API_ORIGIN =
   typeof window !== 'undefined' ? window.location.origin : '';
 

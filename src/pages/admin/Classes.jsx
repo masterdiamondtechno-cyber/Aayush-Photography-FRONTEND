@@ -545,8 +545,21 @@ const Classes = () => {
                               }
                             }}
                           />
-                          <label htmlFor={`sec-${s}`} className="section-checkbox-label" style={{ padding: '0.6rem 2.5rem 0.6rem 1.5rem', fontSize: '0.95rem', minHeight: '42px', position: 'relative' }}>
-                            {s}
+                          <label
+                            htmlFor={`sec-${s}`}
+                            className="section-checkbox-label"
+                            style={{
+                              padding: '0.6rem 2.5rem 0.6rem 1.5rem',
+                              fontSize: '0.95rem',
+                              minHeight: '42px',
+                              position: 'relative',
+                              marginBottom: 0,
+                              color: checkedSections.includes(s) ? '#000000' : '#FFFFFF'
+                            }}
+                          >
+                            <span style={{ color: checkedSections.includes(s) ? '#000000' : '#FFFFFF', fontWeight: 800 }}>
+                              {s}
+                            </span>
                             <span 
                               onClick={(e) => {
                                 e.preventDefault();
@@ -1001,22 +1014,23 @@ const Classes = () => {
           height: 0;
           cursor: pointer;
         }
-        .section-checkbox-label {
+        .section-checkbox-wrapper label.section-checkbox-label {
           background: #1A1A1A;
           border: 1.5px solid #333333;
-          color: #E0E0E0;
+          color: #FFFFFF !important;
           border-radius: 0.75rem;
           padding: 0.5rem 1.25rem;
-          font-weight: 800;
+          margin-bottom: 0 !important;
+          font-weight: 800 !important;
           cursor: pointer;
-          display: flex;
+          display: inline-flex !important;
           align-items: center;
           justify-content: center;
           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .section-checkbox-wrapper input[type="checkbox"]:checked ~ .section-checkbox-label {
+        .section-checkbox-wrapper input[type="checkbox"]:checked ~ label.section-checkbox-label {
           background: linear-gradient(135deg, #FFC629 0%, #FFB703 100%);
-          color: #090909;
+          color: #000000 !important;
           border-color: transparent;
           box-shadow: 0 4px 12px rgba(255, 198, 41, 0.3);
           transform: translateY(-1px);
