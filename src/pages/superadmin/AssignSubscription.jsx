@@ -17,8 +17,11 @@ import {
   getSubscriptionHistory 
 } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 const AssignSubscription = () => {
+  const { toast } = useToast();
   const location = useLocation();
   const schoolId = location.state?.schoolId;
   const navigate = useNavigate();
@@ -43,7 +46,7 @@ const AssignSubscription = () => {
 
   useEffect(() => {
     if (!schoolId) {
-      alert('No school selected. Redirecting back to directory...');
+      toast.warning('No school selected. Redirecting back to directory...');
       navigate('/superadmin/schools');
       return;
     }
@@ -66,7 +69,7 @@ const AssignSubscription = () => {
       if (schoolData) {
         setSchool(schoolData);
       } else {
-        alert('School details could not be found.');
+        toast.error('School details could not be found.');
         navigate('/superadmin/schools');
         return;
       }
@@ -82,7 +85,7 @@ const AssignSubscription = () => {
 
     } catch (err) {
       console.error('Error fetching data:', err);
-      alert('Failed to load required data. Please try again.');
+      toast.error(getApiErrorMessage(err, 'Failed to load required data. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -119,7 +122,7 @@ const AssignSubscription = () => {
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!selectedPlanId || !startDate || !endDate || !reason) {
-      alert('Please fill out all required fields');
+      toast.warning('Please fill out all required fields');
       return;
     }
 
@@ -140,14 +143,14 @@ const AssignSubscription = () => {
 
       const res = await assignManualSubscription(payload);
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
-        alert('Subscription assigned and activated successfully!');
+        toast.success('Subscription assigned and activated successfully!');
         navigate('/superadmin/schools');
       } else {
-        alert(res?.message || 'Failed to assign subscription');
+        toast.error(res?.message || 'Failed to assign subscription');
       }
     } catch (err) {
       console.error('Error assigning subscription:', err);
-      alert(err.response?.data?.message || 'Failed to complete assignment.');
+      toast.error(getApiErrorMessage(err, 'Failed to complete assignment.'));
     } finally {
       setSubmitting(false);
     }

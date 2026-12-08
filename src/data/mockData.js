@@ -12,6 +12,7 @@ export const ADMIN_SIDEBAR_LINKS = [
   { path: '/admin/dashboard', label: 'Dashboard', icon: BiGridAlt },
   { path: '/admin/users', label: 'User Management', icon: BiGroup },
   { path: '/admin/classes', label: 'Class & Section', icon: BiBuilding },
+  { path: '/admin/subjects', label: 'Subjects', icon: BiBookOpen },
 
   // 🔥 FIXED PART
   { path: '/admin/master-menu', label: 'Master Menu', icon: BiGridSmall },

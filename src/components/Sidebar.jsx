@@ -137,14 +137,14 @@ const Sidebar = ({ links = ADMIN_SIDEBAR_LINKS, onLogout, userName, userEmail, i
       {/* Mobile Overlay Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-[950] bg-black/70 backdrop-blur-sm transition-opacity md:hidden"
+          className="fixed inset-0 z-[890] bg-black/70 backdrop-blur-sm transition-opacity md:hidden"
           onClick={onClose}
         />
       )}
 
       {/* Sidebar Panel — Starts below full-width Navbar, begins directly with Dashboard */}
       <aside
-        className={`fixed left-0 md:left-2.5 top-16 sm:top-20 bottom-0 md:bottom-2.5 z-[900] flex flex-col h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] w-72 md:w-[270px] max-w-[85vw] bg-[#0A0A0A] border-r md:border border-[#262626] md:rounded-2xl overflow-hidden shadow-2xl shadow-black/50 transition-transform duration-300 ease-in-out md:translate-x-0 ${
+        className={`fixed left-0 md:left-2.5 top-16 sm:top-20 bottom-0 md:bottom-2.5 z-[950] flex flex-col h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] w-72 md:w-[270px] max-w-[85vw] bg-[#0A0A0A] border-r md:border border-[#262626] md:rounded-2xl overflow-hidden shadow-2xl shadow-black/50 transition-transform duration-300 ease-in-out md:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

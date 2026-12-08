@@ -19,9 +19,12 @@ import {
   markBulkAttendance 
 } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 
 const Attendance = () => {
+  const { toast, confirm } = useToast();
   // --- State ---
   const [classesList, setClassesList] = useState([]);
   const [selectedClassIndex, setSelectedClassIndex] = useState('');
@@ -230,7 +233,13 @@ const Attendance = () => {
 
     const unmarked = students.filter(s => s.status === null);
     if (unmarked.length > 0) {
-      if (!window.confirm(`There are ${unmarked.length} unmarked students. Unmarked students will not be submitted. Do you wish to continue?`)) {
+      const ok = await confirm({
+        title: 'Unmarked Students',
+        message: `There are ${unmarked.length} unmarked students. Unmarked students will not be submitted. Do you wish to continue?`,
+        confirmText: 'Submit Anyway',
+        tone: 'warning',
+      });
+      if (!ok) {
         return;
       }
     }
@@ -253,7 +262,7 @@ const Attendance = () => {
     };
 
     if (payload.entries.length === 0) {
-      alert("Please mark attendance for at least one student before submitting.");
+      toast.warning("Please mark attendance for at least one student before submitting.");
       return;
     }
 
@@ -267,11 +276,11 @@ const Attendance = () => {
         // Refresh the student statuses
         await fetchStudentsAndAttendance();
       } else {
-        alert(res.message || "Failed to submit attendance sheet.");
+        toast.error(res.message || "Failed to submit attendance sheet.");
       }
     } catch (err) {
       console.error("Submit attendance error:", err);
-      alert("An error occurred while submitting the attendance sheet.");
+      toast.error("An error occurred while submitting the attendance sheet.");
     } finally {
       setStudentsLoading(false);
     }

@@ -21,6 +21,8 @@ import {
   getCurrentAcademicYear
 } from '../../api/api';
 import { getAuthValue, setAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 
 // ─── Utility Helpers ─────────────────────────────────────────────────────────
@@ -49,6 +51,7 @@ const isPastDue = (dueDate) => {
 };
 
 const TeacherWorkspace = () => {
+  const { toast, confirm } = useToast();
   const [activeTab, setActiveTab] = useState('manage');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -383,7 +386,7 @@ const TeacherWorkspace = () => {
       setSubmissions(sortedList);
       setActiveTab('grading');
     } catch (err) {
-      alert(err.message || "Failed to load submissions.");
+      toast.error(getApiErrorMessage(err, "Failed to load submissions."));
       setSubmissions([]);
     } finally {
       setLoading(false);
@@ -394,12 +397,12 @@ const TeacherWorkspace = () => {
   const handleCreateAssignment = async (e) => {
     e.preventDefault();
     if (!createForm.title || !createForm.dueDate || !createForm.standardId || !createForm.divisionId || !createForm.subjectId) {
-      alert("Please fill in all required fields.");
+      toast.warning("Please fill in all required fields.");
       return;
     }
 
     if (assignToGroup && selectedStudentIds.length === 0) {
-      alert("Please select at least one student to create a study group.");
+      toast.warning("Please select at least one student to create a study group.");
       return;
     }
 
@@ -467,7 +470,7 @@ const TeacherWorkspace = () => {
 
       const res = await createAssignment(payload);
       if (res?.status === 'SUCCESS' || res?.code === 200) {
-        alert(assignToGroup ? `Assignment published successfully and assigned to Study Group "${activeGroupName}"!` : "Assignment published successfully!");
+        toast.success(assignToGroup ? `Assignment published successfully and assigned to Study Group "${activeGroupName}"!` : "Assignment published successfully!");
         
         // Reset states
         setCreateForm({
@@ -488,10 +491,10 @@ const TeacherWorkspace = () => {
         setIsUploading(false);
         setActiveTab('manage');
       } else {
-        alert(res?.message || "Failed to publish assignment.");
+        toast.error(res?.message || "Failed to publish assignment.");
       }
     } catch (err) {
-      alert(err.message || "Something went wrong during dynamic publishing.");
+      toast.error(getApiErrorMessage(err, "Something went wrong during dynamic publishing."));
     } finally {
       setLoading(false);
     }
@@ -523,46 +526,58 @@ const TeacherWorkspace = () => {
 
       const res = await updateAssignment(payload);
       if (res?.status === 'SUCCESS' || res?.code === 200) {
-        alert("Assignment updated successfully!");
+        toast.success("Assignment updated successfully!");
         setShowEditModal(false);
         fetchTeacherAssignments();
       } else {
-        alert(res?.message || "Failed to update assignment.");
+        toast.error(res?.message || "Failed to update assignment.");
       }
     } catch (err) {
-      alert(err.message || "Something went wrong.");
+      toast.error(getApiErrorMessage(err, "Something went wrong."));
     }
   };
 
   // ─── Close Assignment ──────────────────────────────────────────────────────
   const handleCloseAssignment = async (id) => {
-    if (!window.confirm("Are you sure you want to close this assignment? No more submissions will be accepted.")) return;
+    const ok = await confirm({
+      title: 'Close Assignment',
+      message: 'Are you sure you want to close this assignment? No more submissions will be accepted.',
+      confirmText: 'Close Assignment',
+      tone: 'warning',
+    });
+    if (!ok) return;
     try {
       const res = await closeAssignment({ id, schoolId });
       if (res?.status === 'SUCCESS' || res?.code === 200) {
-        alert("Assignment closed successfully.");
+        toast.success("Assignment closed successfully.");
         fetchTeacherAssignments();
       } else {
-        alert(res?.message || "Failed to close assignment.");
+        toast.error(res?.message || "Failed to close assignment.");
       }
     } catch (err) {
-      alert(err.message || "Failed to close assignment.");
+      toast.error(getApiErrorMessage(err, "Failed to close assignment."));
     }
   };
 
   // ─── Delete Assignment ─────────────────────────────────────────────────────
   const handleDeleteAssignment = async (id) => {
-    if (!window.confirm("Are you sure you want to permanently delete this assignment? All submissions will also be deleted.")) return;
+    const ok = await confirm({
+      title: 'Delete Assignment',
+      message: 'Are you sure you want to permanently delete this assignment? All submissions will also be deleted.',
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const res = await deleteAssignment({ id, schoolId });
       if (res?.status === 'SUCCESS' || res?.code === 200) {
-        alert("Assignment deleted successfully.");
+        toast.success("Assignment deleted successfully.");
         fetchTeacherAssignments();
       } else {
-        alert(res?.message || "Failed to delete assignment.");
+        toast.error(res?.message || "Failed to delete assignment.");
       }
     } catch (err) {
-      alert(err.message || "Failed to delete assignment.");
+      toast.error(getApiErrorMessage(err, "Failed to delete assignment."));
     }
   };
 
@@ -588,15 +603,15 @@ const TeacherWorkspace = () => {
 
       const res = await gradeSubmission(payload);
       if (res?.status === 'SUCCESS' || res?.code === 200) {
-        alert("Submission graded successfully!");
+        toast.success("Submission graded successfully!");
         setGradingSubmission(null);
         // Refresh submissions
         if (selectedAssignment) handleLoadSubmissions(selectedAssignment);
       } else {
-        alert(res?.message || "Failed to submit grades.");
+        toast.error(res?.message || "Failed to submit grades.");
       }
     } catch (err) {
-      alert(err.message || "Failed to grade submission.");
+      toast.error(getApiErrorMessage(err, "Failed to grade submission."));
     }
   };
 

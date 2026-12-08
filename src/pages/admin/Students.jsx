@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import DataTable from '../../components/common/DataTable';
-import { getAuthValue } from '../../utils/auth';
+import ExcelBulkUploadModal from '../../components/common/ExcelBulkUploadModal';
+import { getAuthValue, setAuthValue } from '../../utils/auth';
+import { useAcademicYearStore } from '../../store/academicYearStore';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { 
   BiPlus, 
   BiSearchAlt, 
@@ -10,8 +14,6 @@ import {
   BiX, 
   BiCheck, 
   BiUpload, 
-  BiDownload, 
-  BiSpreadsheet, 
   BiLoader, 
   BiBriefcase,
   BiChevronLeft,
@@ -24,8 +26,6 @@ import {
   BiKey
 } from 'react-icons/bi';
 import { 
-  downloadExcelTemplate, 
-  uploadExcel, 
   getAllStandards, 
   getAllDivisionsByStandardId,
   createStudent,
@@ -34,7 +34,8 @@ import {
   deleteStudent,
   updateStudentStatus,
   resetStudentPassword,
-  resetPasswordBulk
+  resetPasswordBulk,
+  getCurrentAcademicYear
 } from '../../api/api';
 
 /**
@@ -64,6 +65,7 @@ const toNumber = (v) => {
  * Students Management Page (Admin) — Complete API Integrated
  */
 const Students = () => {
+  const { toast, confirm } = useToast();
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -90,28 +92,48 @@ const Students = () => {
   // Form Divisions dropdown
   const [formDivisions, setFormDivisions] = useState([]);
 
-  // Excel upload states
+  // Excel upload modal
   const [showUploadModal, setShowUploadModal] = useState(false);
-  const [uploadStandards, setUploadStandards] = useState([]);
-  const [uploadDivisions, setUploadDivisions] = useState([]);
-  const [uploadForm, setUploadForm] = useState({ standardId: '', divisionId: '' });
-  const [uploadFile, setUploadFile] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadResult, setUploadResult] = useState(null);
-  const uploadFileRef = useRef(null);
 
-  // Derive session variables safely
+  // Derive session variables synchronously + reactively from store
+  const selectedAcademicYear = useAcademicYearStore((state) => state.selectedAcademicYear);
+  const setActiveAcademicYear = useAcademicYearStore((state) => state.setActiveAcademicYear);
+
   let schoolId = toNumber(getAuthValue('schoolId'));
-  let academicYearId = toNumber(getAuthValue('academicYearId'));
+  let initialAcademicYearId = toNumber(selectedAcademicYear?.academicYearId || getAuthValue('academicYearId'));
 
-  if (!schoolId || !academicYearId) {
+  if (!schoolId || !initialAcademicYearId) {
     const payload = parseJwtPayload(localStorage.getItem('token') || sessionStorage.getItem('token'));
     if (payload) {
       if (!schoolId) schoolId = toNumber(payload.schoolId || payload.sid);
-      if (!academicYearId) academicYearId = toNumber(payload.academicYearId || payload.ayi);
+      if (!initialAcademicYearId) initialAcademicYearId = toNumber(payload.academicYearId || payload.ayi);
     }
   }
-  if (!academicYearId) academicYearId = 6; // Safety Fallback
+
+  const [resolvedAcademicYearId, setResolvedAcademicYearId] = useState(initialAcademicYearId);
+  const academicYearId = toNumber(selectedAcademicYear?.academicYearId) || resolvedAcademicYearId;
+
+  useEffect(() => {
+    if (selectedAcademicYear?.academicYearId) {
+      setResolvedAcademicYearId(toNumber(selectedAcademicYear.academicYearId));
+      return;
+    }
+    if (!resolvedAcademicYearId && schoolId) {
+      getCurrentAcademicYear(schoolId)
+        .then((res) => {
+          const yearData = res?.data;
+          const recoveredId = toNumber(yearData?.academicYearId || yearData?.id);
+          if (recoveredId) {
+            setResolvedAcademicYearId(recoveredId);
+            setAuthValue('academicYearId', recoveredId);
+            if (yearData?.academicYearId) {
+              setActiveAcademicYear(yearData);
+            }
+          }
+        })
+        .catch((err) => console.warn('Could not recover current academic year:', err));
+    }
+  }, [selectedAcademicYear, resolvedAcademicYearId, schoolId, setActiveAcademicYear]);
 
   // Form state structure matching AddStudentDTO.java
   const emptyForm = {
@@ -310,15 +332,15 @@ const Students = () => {
   const handleFormSubmit = async () => {
     // Validate compulsory fields
     if (!formData.firstName?.trim()) {
-      alert("First name is compulsory");
+      toast.warning("First name is compulsory");
       return;
     }
     if (!formData.lastName?.trim()) {
-      alert("Last name is compulsory");
+      toast.warning("Last name is compulsory");
       return;
     }
     if (!formData.aadharNumber?.trim()) {
-      alert("Aadhar Number is compulsory");
+      toast.warning("Aadhar Number is compulsory");
       return;
     }
     setActionLoading(true);
@@ -357,13 +379,14 @@ const Students = () => {
 
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
         setShowFormModal(false);
+        toast.success(editingStudent ? 'Student record updated successfully!' : 'Student onboarded successfully!');
         fetchStudents();
       } else {
-        alert(res?.message || 'Operation unsuccessful');
+        toast.error(res?.message || 'Operation unsuccessful');
       }
     } catch (err) {
       console.error('Error saving student profile:', err);
-      alert(err.message || 'Operation failed. Please verify duplicates.');
+      toast.error(getApiErrorMessage(err, 'Operation failed. Please verify duplicates.'));
     } finally {
       setActionLoading(false);
     }
@@ -375,13 +398,14 @@ const Students = () => {
       const res = await deleteStudent({ id, schoolId });
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
         setShowDeleteConfirm(null);
+        toast.success('Student record deleted successfully!');
         fetchStudents();
       } else {
-        alert(res?.message || 'Delete operation unsuccessful');
+        toast.error(res?.message || 'Delete operation unsuccessful');
       }
     } catch (err) {
       console.error('Error deleting student record:', err);
-      alert(err.message || 'Failed to delete student record.');
+      toast.error(getApiErrorMessage(err, 'Failed to delete student record.'));
     } finally {
       setActionLoading(false);
     }
@@ -396,12 +420,14 @@ const Students = () => {
         status: nextStatus
       });
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
+        toast.success(`Student status changed to ${nextStatus.toLowerCase()}.`);
         fetchStudents();
       } else {
-        alert(res?.message || 'Failed to toggle account status');
+        toast.error(res?.message || 'Failed to toggle account status');
       }
     } catch (err) {
       console.error('Error toggling status:', err);
+      toast.error(getApiErrorMessage(err, 'Failed to toggle account status'));
     }
   };
 
@@ -420,7 +446,12 @@ const Students = () => {
   };
 
   const handleSingleResetPassword = async (student) => {
-    if (!window.confirm(`Are you sure you want to reset the password to date of birth (ddMMyyyy) for ${student.firstName} ${student.lastName}?`)) return;
+    const ok = await confirm({
+      title: 'Reset Student Password',
+      message: `Are you sure you want to reset the password to date of birth (ddMMyyyy) for ${student.firstName} ${student.lastName}?`,
+      confirmText: 'Reset Password',
+    });
+    if (!ok) return;
 
     setActionLoading(true);
     try {
@@ -429,14 +460,14 @@ const Students = () => {
         studentId: student.id
       });
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
-        alert(res.message || `Successfully reset password for ${student.firstName} ${student.lastName}.`);
+        toast.success(res.message || `Successfully reset password for ${student.firstName} ${student.lastName}.`);
         fetchStudents();
       } else {
-        alert(res?.message || 'Password reset failed.');
+        toast.error(res?.message || 'Password reset failed.');
       }
     } catch (err) {
       console.error('Error resetting password:', err);
-      alert(err.message || 'Failed to reset student password.');
+      toast.error(getApiErrorMessage(err, 'Failed to reset student password.'));
     } finally {
       setActionLoading(false);
     }
@@ -444,7 +475,12 @@ const Students = () => {
 
   const handleBulkResetPassword = async () => {
     if (selectedStudentIds.length === 0) return;
-    if (!window.confirm(`Are you sure you want to reset passwords to date of birth (ddMMyyyy) for the ${selectedStudentIds.length} selected student(s)?`)) return;
+    const ok = await confirm({
+      title: 'Reset Student Passwords',
+      message: `Are you sure you want to reset passwords to date of birth (ddMMyyyy) for the ${selectedStudentIds.length} selected student(s)?`,
+      confirmText: 'Reset Passwords',
+    });
+    if (!ok) return;
 
     setActionLoading(true);
     try {
@@ -453,74 +489,21 @@ const Students = () => {
         studentIds: selectedStudentIds
       });
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
-        alert(res.message || `Successfully reset passwords for ${selectedStudentIds.length} student(s).`);
+        toast.success(res.message || `Successfully reset passwords for ${selectedStudentIds.length} student(s).`);
         setSelectedStudentIds([]);
         fetchStudents();
       } else {
-        alert(res?.message || 'Bulk password reset failed.');
+        toast.error(res?.message || 'Bulk password reset failed.');
       }
     } catch (err) {
       console.error('Error resetting passwords bulk:', err);
-      alert(err.message || 'Failed to complete bulk password reset.');
+      toast.error(getApiErrorMessage(err, 'Failed to complete bulk password reset.'));
     } finally {
       setActionLoading(false);
     }
   };
 
-  // --- Excel Upload Handlers ---
-  const openUploadModal = async () => {
-    setShowUploadModal(true);
-    setUploadResult(null);
-    setUploadFile(null);
-    setUploadForm({ standardId: '', divisionId: '' });
-    setUploadDivisions([]);
-    try {
-      const res = await getAllStandards(schoolId, academicYearId);
-      if (res.data) setUploadStandards(Array.isArray(res.data) ? res.data : []);
-    } catch (err) { console.error('Error loading standards for Excel upload:', err); }
-  };
-
-  const handleUploadStandardChange = async (e) => {
-    const stdId = e.target.value;
-    setUploadForm(p => ({ ...p, standardId: stdId, divisionId: '' }));
-    if (!stdId) { setUploadDivisions([]); return; }
-    try {
-      const res = await getAllDivisionsByStandardId({ schoolId, standardId: Number(stdId), academicYearId });
-      if (res.data) setUploadDivisions(Array.isArray(res.data) ? res.data : []);
-    } catch (err) { console.error('Error loading divisions for Excel upload:', err); setUploadDivisions([]); }
-  };
-
-  const handleDownloadTemplate = async () => {
-    try {
-      const res = await downloadExcelTemplate('student');
-      const blob = res.data || res;
-      const url = window.URL.createObjectURL(new Blob([blob]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'student_template.xlsx';
-      link.click();
-      window.URL.revokeObjectURL(url);
-    } catch (err) { console.error('Error downloading template:', err); }
-  };
-
-  const handleExcelUpload = async () => {
-    if (!uploadFile || !uploadForm.standardId || !uploadForm.divisionId) return;
-    setUploading(true);
-    setUploadResult(null);
-    try {
-      const fd = new FormData();
-      fd.append('file', uploadFile);
-      fd.append('schoolId', schoolId);
-      fd.append('academicYearId', academicYearId);
-      fd.append('standardId', uploadForm.standardId);
-      fd.append('divisionId', uploadForm.divisionId);
-      const res = await uploadExcel('student', fd);
-      setUploadResult(res.data || res);
-    } catch (err) {
-      console.error('Error uploading Excel file:', err);
-      setUploadResult({ error: err.message || 'Excel upload session terminated abnormally' });
-    } finally { setUploading(false); }
-  };
+  const openUploadModal = () => setShowUploadModal(true);
 
   return (
     <div className="students-page space-y-8">
@@ -1353,74 +1336,15 @@ const Students = () => {
       )}
 
       {/* ===== EXCEL UPLOAD MODAL ===== */}
-      {showUploadModal && (
-        <div className="modal-overlay" style={{ zIndex: 1050 }}>
-          <div className="modal-content card" style={{ maxWidth: '520px', width: '100%', padding: '2rem' }}>
-            <div className="flex-between border-bottom pb-05" style={{ marginBottom: '1.5rem' }}>
-              <h2><BiSpreadsheet style={{ marginRight: '0.5rem', verticalAlign: 'middle', color: 'var(--primary)' }} />Bulk Import Roster</h2>
-              <button className="btn-icon" onClick={() => setShowUploadModal(false)}><BiX style={{ fontSize: '1.2rem' }} /></button>
-            </div>
-
-            <div style={{ display: 'grid', gap: '1rem' }}>
-              <button className="btn btn-outline flex-center gap-1 w-100" onClick={handleDownloadTemplate} style={{ justifyContent: 'center' }}>
-                <BiDownload /> Download Template (.xlsx)
-              </button>
-
-              <div className="form-group">
-                <label style={{ fontWeight: 600, fontSize: '0.85rem' }}>Standard / Class Placement</label>
-                <select className="form-control" value={uploadForm.standardId} onChange={handleUploadStandardChange} required>
-                  <option value="">Select Standard</option>
-                  {uploadStandards.map(s => <option key={s.id || s.standardId} value={s.id || s.standardId}>{s.standard || s.standardName || s.name}</option>)}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label style={{ fontWeight: 600, fontSize: '0.85rem' }}>Division / Section</label>
-                <select className="form-control" value={uploadForm.divisionId} onChange={e => setUploadForm(p => ({ ...p, divisionId: e.target.value }))} required disabled={!uploadForm.standardId}>
-                  <option value="">Select Division</option>
-                  {uploadDivisions.map(d => <option key={d.id || d.divisionId} value={d.id || d.divisionId}>{d.divisionName || d.name}</option>)}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label style={{ fontWeight: 600, fontSize: '0.85rem' }}>Roster Spreadsheet</label>
-                <div style={{ border: '2px dashed #cbd5e1', borderRadius: '12px', padding: '1.5rem', textAlign: 'center', cursor: 'pointer', background: '#f8fafc' }} onClick={() => uploadFileRef.current?.click()}>
-                  <input type="file" ref={uploadFileRef} accept=".xlsx,.xls" style={{ display: 'none'}} onChange={e => setUploadFile(e.target.files[0])} />
-                  {uploadFile ? (
-                    <p style={{ margin: 0, fontWeight: 700, color: 'var(--primary)' }}>{uploadFile.name}</p>
-                  ) : (
-                    <p style={{ margin: 0, color: '#64748b' }}>Click to select standard .xlsx template</p>
-                  )}
-                </div>
-              </div>
-
-              {uploadResult && !uploadResult.error && (
-                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '1rem' }}>
-                  <p style={{ margin: '0 0 0.5rem', fontWeight: 700, color: '#16a34a' }}>Upload Session Completed</p>
-                  <p style={{ margin: 0, fontSize: '0.85rem' }}>Total: {uploadResult.totalRows} | Successfully Onboarded: {uploadResult.successCount} | Failed: {uploadResult.failedCount || 0}</p>
-                  {uploadResult.failedRows && uploadResult.failedRows.length > 0 && (
-                    <div style={{ marginTop: '0.5rem', maxHeight: '120px', overflowY: 'auto' }}>
-                      {uploadResult.failedRows.map((f, i) => (
-                        <p key={i} style={{ margin: '0.25rem 0', fontSize: '0.8rem', color: '#dc2626' }}>Row {f.row}: {f.error}</p>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-              {uploadResult && uploadResult.error && (
-                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '1rem', color: '#dc2626', fontSize: '0.85rem' }}>{uploadResult.error}</div>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
-                <button className="btn btn-outline" onClick={() => setShowUploadModal(false)}>Close</button>
-                <button className="btn btn-primary flex-center gap-1" onClick={handleExcelUpload} disabled={uploading || !uploadFile || !uploadForm.standardId || !uploadForm.divisionId}>
-                  {uploading ? <><BiLoader className="excel-spinner" /> Processing...</> : <><BiUpload /> Upload Excel</>}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <ExcelBulkUploadModal
+        isOpen={showUploadModal}
+        onClose={() => setShowUploadModal(false)}
+        entityType="student"
+        schoolId={schoolId}
+        academicYearId={academicYearId}
+        requireClassSection={true}
+        onImportComplete={fetchStudents}
+      />
 
       {/*
         FIX: Saari helper classes ab `.students-page` ke andar scoped hain.
@@ -1429,11 +1353,11 @@ const Students = () => {
       */}
       <style>{`
         .students-page { animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
-        .students-page .badge-info { background: #e0f2fe; color: #0369a1; padding: 0.2rem 0.6rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 700; }
+        .students-page .badge-info { background: rgba(255, 198, 41, 0.14); color: #FFC629; border: 1px solid rgba(255, 198, 41, 0.3); padding: 0.2rem 0.6rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 700; }
 
         .students-page .status-badge { padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 700; display: inline-block; text-align: center; }
-        .students-page .status-badge.active { background: #dcfce7; color: #15803d; }
-        .students-page .status-badge.inactive { background: #fee2e2; color: #b91c1c; }
+        .students-page .status-badge.active { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+        .students-page .status-badge.inactive { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
 
         /* Students table row hover: keep text readable, don't change colour on hover */
         .students-page .data-table tbody tr:hover td { background-color: #f5f7ff !important; }
@@ -1458,8 +1382,8 @@ const Students = () => {
         .students-page .bg-light { background: #f8fafc; }
         .students-page .text-white { color: white; }
         .students-page .mb-0 { margin-bottom: 0; }
-        .students-page .border-bottom { border-bottom: 1px solid #e2e8f0; }
-        .students-page .border-top { border-top: 1px solid #e2e8f0; }
+        .students-page .border-bottom { border-bottom: 1px solid #262626; }
+        .students-page .border-top { border-top: 1px solid #262626; }
         .students-page .pt-1 { padding-top: 1rem; }
         .students-page .py-3 { padding-top: 3rem; padding-bottom: 3rem; }
 
@@ -1475,8 +1399,8 @@ const Students = () => {
           padding-bottom: 0.25rem;
         }
 
-        .students-page .btn-outline { background: white; border: 1px solid #cbd5e1; color: #334155; padding: 0.65rem 1.3rem; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.2s; }
-        .students-page .btn-outline:hover { background: #f1f5f9; border-color: #94a3b8; }
+        .students-page .btn-outline { background: #1A1A1A; border: 1px solid #383838; color: #F5E6BE; padding: 0.65rem 1.3rem; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .students-page .btn-outline:hover { background: #242424; border-color: #FFC629; color: #FFC629; }
 
         .students-page .info-group p { margin-bottom: 0.75rem; font-size: 0.9rem; color: #334155; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.25rem; }
         .students-page .info-group p strong { color: #0f172a; font-weight: 600; display: inline-block; width: 140px; }

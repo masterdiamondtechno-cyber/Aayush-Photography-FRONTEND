@@ -8,12 +8,15 @@ import {
   getSubjectsForTimetable, getAllTeachersBySchoolId
 } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 
 const TYPE_COLORS = { Notes: '#5d5fef', Worksheet: '#3b82f6', 'Practice Sheet': '#10b981', Reference: '#f59e0b', Assignment: '#ef4444', Revision: '#8b5cf6' };
 const MATERIAL_TYPES = ['Notes', 'Worksheet', 'Practice Sheet', 'Reference', 'Assignment', 'Revision'];
 
 const StudyMaterial = () => {
+  const { toast, confirm } = useToast();
   const schoolId = getAuthValue('schoolId');
   const academicYearId = getAuthValue('academicYearId');
 
@@ -129,7 +132,7 @@ const StudyMaterial = () => {
         setShowModal(true);
       }
     } catch (err) {
-      alert('Failed to load material details: ' + (err.message || 'Unknown error'));
+      toast.error('Failed to load material details: ' + getApiErrorMessage(err, 'Unknown error'));
     }
   };
 
@@ -160,10 +163,11 @@ const StudyMaterial = () => {
       }
 
       setShowModal(false);
+      toast.success(editingId ? 'Study material updated successfully!' : 'Study material uploaded successfully!');
       fetchMaterials();
       fetchStats();
     } catch (err) {
-      alert('Error: ' + (err.message || 'Operation failed'));
+      toast.error(getApiErrorMessage(err, 'Operation failed'));
     } finally {
       setSubmitting(false);
     }
@@ -171,13 +175,20 @@ const StudyMaterial = () => {
 
   // Delete material
   const handleDelete = async (mat) => {
-    if (!window.confirm(`Delete "${mat.title}"? This will also remove the file from storage.`)) return;
+    const ok = await confirm({
+      title: 'Delete Study Material',
+      message: `Delete "${mat.title}"? This will also remove the file from storage.`,
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await deleteStudyMaterial({ id: mat.id });
+      toast.success('Study material deleted successfully!');
       fetchMaterials();
       fetchStats();
     } catch (err) {
-      alert('Delete failed: ' + (err.message || 'Unknown error'));
+      toast.error('Delete failed: ' + getApiErrorMessage(err, 'Unknown error'));
     }
   };
 
@@ -187,10 +198,10 @@ const StudyMaterial = () => {
       const res = await downloadStudyMaterial({ id: mat.id });
       const url = res?.data?.downloadUrl;
       if (url) window.open(url, '_blank');
-      else alert('Download URL not available.');
+      else toast.warning('Download URL not available.');
       fetchMaterials(); // refresh to update download count
     } catch (err) {
-      alert('Download failed: ' + (err.message || 'Access denied'));
+      toast.error('Download failed: ' + getApiErrorMessage(err, 'Access denied'));
     }
   };
 

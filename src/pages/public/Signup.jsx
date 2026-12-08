@@ -14,7 +14,11 @@ const labelCls = "block text-xs font-bold text-[#FFC629] mb-3 uppercase tracking
 const fieldCls = "flex flex-col mb-4";
 const iconCls  = "shrink-0 text-xl text-[#FFC629]";
 
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
+
 const Signup = () => {
+  const { toast } = useToast();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -61,7 +65,7 @@ const Signup = () => {
       setSuccess(true);
     } catch (error) {
       console.error('Error creating school:', error);
-      alert(error.response?.data?.message || 'Failed to register institute. Please try again.');
+      toast.error(getApiErrorMessage(error, 'Failed to register institute. Please try again.'));
     } finally {
       setLoading(false);
     }

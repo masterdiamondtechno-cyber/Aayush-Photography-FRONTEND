@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BiVideo, BiPlus, BiEditAlt, BiTrash, BiPlay, BiCalendar, BiTime, BiGroup, BiLinkExternal, BiSearch } from 'react-icons/bi';
 import DataTable from '../../components/common/DataTable';
+import { useToast } from '../../context/ToastContext';
 
 /**
  * Mock data for live lecturesas
@@ -19,6 +20,7 @@ const MOCK_LIVE_LECTURES = [
  * Schedule, manage and monitor live lectures
  */
 const LiveTeacherLecture = () => {
+  const { toast } = useToast();
   const [showModal, setShowModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('All');
@@ -247,7 +249,7 @@ const LiveTeacherLecture = () => {
               </div>
               <div className="flex-end gap-1 mt-1">
                 <button className="btn btn-outline" onClick={() => setShowModal(false)}>Cancel</button>
-                <button className="btn btn-primary" onClick={() => { alert('Lecture scheduled successfully!'); setShowModal(false); }}>
+                <button className="btn btn-primary" onClick={() => { toast.success('Lecture scheduled successfully!'); setShowModal(false); }}>
                   <BiCalendar /> Schedule Lecture
                 </button>
               </div>

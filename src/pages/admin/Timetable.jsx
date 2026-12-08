@@ -12,6 +12,8 @@ import {
   getCurrentAcademicYear
 } from '../../api/api';
 import { getAuthValue, setAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 /**
  * Dynamic subject-based color picker
@@ -46,6 +48,7 @@ const getSubjectColor = (subjectName) => {
  * Supports viewing and editing class schedules using live API data
  */
 const Timetable = () => {
+  const { toast, confirm } = useToast();
   const [standards, setStandards] = useState([]);
   const [divisions, setDivisions] = useState([]);
   const [selectedStandard, setSelectedStandard] = useState('');
@@ -254,20 +257,26 @@ const Timetable = () => {
 
       if (res?.status === 'SUCCESS' || res?.code === 200) {
         setShowEditModal(false);
+        toast.success(activeSlot.timetableId ? 'Timetable slot updated!' : 'Timetable slot added!');
         fetchTimetable();
       } else {
-        alert(res?.message || 'Failed to save timetable slot');
+        toast.error(res?.message || 'Failed to save timetable slot');
       }
     } catch (err) {
       console.error('Error saving slot:', err);
-      const serverMsg = err.response?.data?.message || err.message || 'Failed to save timetable slot';
-      alert(serverMsg);
+      toast.error(getApiErrorMessage(err, 'Failed to save timetable slot'));
     }
   };
 
   const handleDeleteSlot = async () => {
     if (!activeSlot.timetableId) return;
-    if (!window.confirm('Are you sure you want to delete this slot?')) return;
+    const ok = await confirm({
+      title: 'Delete Timetable Slot',
+      message: 'Are you sure you want to delete this slot?',
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
 
     try {
       await deleteTimetableSlot({
@@ -275,16 +284,17 @@ const Timetable = () => {
         timetableId: activeSlot.timetableId
       });
       setShowEditModal(false);
+      toast.success('Timetable slot deleted!');
       fetchTimetable();
     } catch (err) {
       console.error('Error deleting slot:', err);
-      alert('Failed to delete slot');
+      toast.error(getApiErrorMessage(err, 'Failed to delete slot'));
     }
   };
 
   const handlePrintTimetable = () => {
     if (!selectedStandard || !selectedDivision) {
-      alert('Please select a Standard and Division first.');
+      toast.warning('Please select a Standard and Division first.');
       return;
     }
     const std = standards.find(s => String(s.standardId) === String(selectedStandard));

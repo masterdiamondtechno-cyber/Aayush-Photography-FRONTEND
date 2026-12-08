@@ -11,6 +11,9 @@ import {
   deleteDivision
 } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
+import { useAcademicYearStore } from '../../store/academicYearStore';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 const parseJwtPayload = (token) => {
   if (!token) return null;
@@ -30,6 +33,8 @@ const toNumber = (v) => {
 };
 
 const Classes = () => {
+  const { toast, confirm } = useToast();
+  const selectedAcademicYear = useAcademicYearStore((state) => state.selectedAcademicYear);
   const [classes, setClasses] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -61,9 +66,9 @@ const Classes = () => {
   const [newSectionName, setNewSectionName] = useState('');
   const [sectionTeacherId, setSectionTeacherId] = useState('');
 
-  // Derive session variables synchronously
+  // Derive session variables synchronously + reactively from store
   let schoolId = toNumber(getAuthValue('schoolId'));
-  let academicYearId = toNumber(getAuthValue('academicYearId'));
+  let academicYearId = toNumber(selectedAcademicYear?.academicYearId || getAuthValue('academicYearId'));
 
   if (!schoolId || !academicYearId) {
     const payload = parseJwtPayload(localStorage.getItem('token') || sessionStorage.getItem('token'));
@@ -72,7 +77,6 @@ const Classes = () => {
       if (!academicYearId) academicYearId = toNumber(payload.academicYearId || payload.ayi);
     }
   }
-  if (!academicYearId) academicYearId = 6;
 
   const fetchClasses = useCallback(async () => {
     try {
@@ -128,7 +132,7 @@ const Classes = () => {
     const val = customSectionInput.trim().toUpperCase();
     if (!val) return;
     if (availableSections.includes(val)) {
-      alert('Section already exists!');
+      toast.warning(`Section "${val}" already exists!`);
       return;
     }
     setAvailableSections([...availableSections, val]);
@@ -174,34 +178,42 @@ const Classes = () => {
   // Submit Handler for standard creation
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    const trimmedStandard = (formData.standard || '').trim();
+    if (!trimmedStandard) {
+      toast.warning('Class name is required.');
+      return;
+    }
+
+    const alreadyExists = classes.some(
+      (c) => String(c.standard || '').trim().toLowerCase() === trimmedStandard.toLowerCase()
+    );
+    if (alreadyExists) {
+      toast.warning(`Class "${trimmedStandard}" already exists!`);
+      return;
+    }
+
     setActionLoading(true);
     try {
       const payload = {
         schoolId,
         academicYearId,
-        standard: formData.standard,
+        standard: trimmedStandard,
         classTeacherId: formData.classTeacherId ? Number(formData.classTeacherId) : null
       };
 
-      console.log('Create Class Standard Payload:', payload);
       const res = await addStandard(payload);
       if (res?.status === 'SUCCESS' || res?.code === 200) {
         const listRes = await getAllClassesBySchoolId({ schoolId, academicYearId });
         if (listRes?.status === 'SUCCESS' || listRes?.code === 200) {
           const freshList = listRes.data || [];
-          // Use robust case-insensitive trimmed matching
           const newlyCreatedStandard = freshList.find(c => {
             if (!c || !c.standard) return false;
-            const s1 = String(c.standard).trim().toLowerCase();
-            const s2 = String(formData.standard).trim().toLowerCase();
-            return s1 === s2;
+            return String(c.standard).trim().toLowerCase() === trimmedStandard.toLowerCase();
           });
           
           if (newlyCreatedStandard) {
             if (checkedSections.length > 0) {
               const standardId = newlyCreatedStandard.standardId || newlyCreatedStandard.id;
-              console.log('Found newly created standard:', newlyCreatedStandard, 'Adding sections:', checkedSections);
-              
               const divisionPromises = checkedSections.map(secName => {
                 return addClassDivision({
                   schoolId,
@@ -213,22 +225,21 @@ const Classes = () => {
               });
 
               await Promise.all(divisionPromises);
-              console.log('All custom sections saved successfully.');
             }
           } else {
-            console.error('Newly created standard not found in list matching:', formData.standard, freshList);
-            throw new Error(`The standard "${formData.standard}" was created but could not be found to allot sections automatically. Please add sections manually.`);
+            throw new Error(`The standard "${trimmedStandard}" was created but could not be found to allot sections automatically. Please add sections manually.`);
           }
         }
 
         setShowModal(false);
+        toast.success(`Class "${trimmedStandard}" created successfully!`);
         fetchClasses();
       } else {
-        alert(res?.message || 'Create standard failed');
+        toast.error(res?.message || 'Create standard failed');
       }
     } catch (error) {
       console.error('Error creating class:', error);
-      alert(error.message || 'Error creating class and divisions');
+      toast.error(getApiErrorMessage(error, 'Error creating class and divisions'));
     } finally {
       setActionLoading(false);
     }
@@ -237,25 +248,42 @@ const Classes = () => {
   // Submit Handler for standard update
   const handleUpdateSubmit = async (e) => {
     e.preventDefault();
+    const trimmedStandard = (formData.standard || '').trim();
+    if (!trimmedStandard) {
+      toast.warning('Class name is required.');
+      return;
+    }
+
+    const currentId = selectedClass.standardId || selectedClass.id;
+    const alreadyExists = classes.some(
+      (c) =>
+        (c.standardId || c.id) !== currentId &&
+        String(c.standard || '').trim().toLowerCase() === trimmedStandard.toLowerCase()
+    );
+    if (alreadyExists) {
+      toast.warning(`Class "${trimmedStandard}" already exists!`);
+      return;
+    }
+
     setActionLoading(true);
     try {
       const payload = {
-        standardId: selectedClass.standardId || selectedClass.id, 
+        standardId: currentId, 
         schoolId,
         academicYearId,
-        standard: formData.standard,
+        standard: trimmedStandard,
         classTeacherId: formData.classTeacherId ? Number(formData.classTeacherId) : null
       };
-      console.log('Update Payload:', payload);
       const res = await updateClassStandard(payload);
       if (res?.status === 'SUCCESS' || res?.code === 200) {
         setShowModal(false);
+        toast.success(`Class "${trimmedStandard}" updated successfully!`);
         fetchClasses();
       } else {
-        alert(res?.message || 'Update failed');
+        toast.error(res?.message || 'Update failed');
       }
     } catch (error) {
-      alert('Error updating class');
+      toast.error(getApiErrorMessage(error, 'Error updating class'));
     } finally {
       setActionLoading(false);
     }
@@ -264,30 +292,40 @@ const Classes = () => {
   // Submit Handler for division section creation
   const handleCreateSectionSubmit = async (e) => {
     e.preventDefault();
-    if (!newSectionName.trim()) {
-      alert('Section name is required.');
+    const normalizedSection = newSectionName.trim().toUpperCase();
+    if (!normalizedSection) {
+      toast.warning('Section name is required.');
       return;
     }
+
+    const sectionExists = (selectedClass?.sections || []).some(
+      (sec) => String(sec.divisionName || '').trim().toUpperCase() === normalizedSection
+    );
+    if (sectionExists) {
+      toast.warning(`Section "${normalizedSection}" already exists in ${selectedClass?.standard}!`);
+      return;
+    }
+
     setActionLoading(true);
     try {
       const payload = {
         schoolId,
         academicYearId,
         standardId: selectedClass.standardId || selectedClass.id,
-        divisionName: newSectionName.trim().toUpperCase(),
+        divisionName: normalizedSection,
         classTeacherId: sectionTeacherId ? Number(sectionTeacherId) : null
       };
-      console.log('Create Section Payload:', payload);
       const res = await addClassDivision(payload);
       if (res?.status === 'SUCCESS' || res?.code === 200) {
         setShowSectionModal(false);
+        toast.success(`Section "${normalizedSection}" added successfully!`);
         fetchClasses();
       } else {
-        alert(res?.message || 'Failed to add section');
+        toast.error(res?.message || 'Failed to add section');
       }
     } catch (error) {
       console.error('Error adding section:', error);
-      alert('Error adding new section division');
+      toast.error(getApiErrorMessage(error, 'Error adding new section division'));
     } finally {
       setActionLoading(false);
     }
@@ -296,30 +334,42 @@ const Classes = () => {
   // Submit Handler for division section update
   const handleUpdateSectionSubmit = async (e) => {
     e.preventDefault();
-    if (!newSectionName.trim()) {
-      alert('Section name is required.');
+    const normalizedSection = newSectionName.trim().toUpperCase();
+    if (!normalizedSection) {
+      toast.warning('Section name is required.');
       return;
     }
+
+    const sectionExists = (selectedClass?.sections || []).some(
+      (sec) =>
+        sec.divisionId !== selectedSection.divisionId &&
+        String(sec.divisionName || '').trim().toUpperCase() === normalizedSection
+    );
+    if (sectionExists) {
+      toast.warning(`Section "${normalizedSection}" already exists in ${selectedClass?.standard}!`);
+      return;
+    }
+
     setActionLoading(true);
     try {
       const payload = {
         divisionId: selectedSection.divisionId,
         schoolId,
         academicYearId,
-        divisionName: newSectionName.trim().toUpperCase(),
+        divisionName: normalizedSection,
         classTeacherId: sectionTeacherId ? Number(sectionTeacherId) : null
       };
-      console.log('Update Section Payload:', payload);
       const res = await updateDivision(payload);
       if (res?.status === 'SUCCESS' || res?.code === 200) {
         setShowSectionModal(false);
+        toast.success(`Section "${normalizedSection}" updated successfully!`);
         fetchClasses();
       } else {
-        alert(res?.message || 'Failed to update section');
+        toast.error(res?.message || 'Failed to update section');
       }
     } catch (error) {
       console.error('Error updating section:', error);
-      alert('Error updating section division');
+      toast.error(getApiErrorMessage(error, 'Error updating section division'));
     } finally {
       setActionLoading(false);
     }
@@ -328,8 +378,13 @@ const Classes = () => {
   // Handler for division section deletion
   const handleDeleteSection = async () => {
     if (!selectedSection) return;
-    const confirmMessage = `Are you sure you want to delete Section "${selectedSection.divisionName}" from ${selectedClass.standard}?`;
-    if (!window.confirm(confirmMessage)) return;
+    const ok = await confirm({
+      title: 'Delete Section',
+      message: `Are you sure you want to delete Section "${selectedSection.divisionName}" from ${selectedClass.standard}?`,
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
 
     setActionLoading(true);
     try {
@@ -337,17 +392,17 @@ const Classes = () => {
         schoolId,
         divisionId: selectedSection.divisionId
       };
-      console.log('Delete Section Payload:', payload);
       const res = await deleteDivision(payload);
       if (res?.status === 'SUCCESS' || res?.code === 200) {
         setShowSectionModal(false);
+        toast.success(`Section "${selectedSection.divisionName}" deleted successfully!`);
         fetchClasses();
       } else {
-        alert(res?.message || 'Failed to delete section');
+        toast.error(res?.message || 'Failed to delete section');
       }
     } catch (error) {
       console.error('Error deleting section:', error);
-      alert('Error deleting section division');
+      toast.error(getApiErrorMessage(error, 'Error deleting section division'));
     } finally {
       setActionLoading(false);
     }
@@ -359,12 +414,13 @@ const Classes = () => {
       const res = await deleteClassStandard({ schoolId, standardId: selectedClass.standardId });
       if (res?.status === 'SUCCESS' || res?.code === 200) {
         setShowDeleteModal(false);
+        toast.success(`Class "${selectedClass.standard}" deleted successfully!`);
         fetchClasses();
       } else {
-        alert(res?.message || 'Delete failed');
+        toast.error(res?.message || 'Delete failed');
       }
     } catch (error) {
-      alert('Error deleting class');
+      toast.error(getApiErrorMessage(error, 'Error deleting class'));
     } finally {
       setActionLoading(false);
     }

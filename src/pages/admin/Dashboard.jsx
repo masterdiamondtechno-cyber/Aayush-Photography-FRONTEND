@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import StatCard from '../../components/common/StatCard';
 import { MOCK_STATS } from '../../data/mockData';
-import { BiUser, BiGroup } from 'react-icons/bi';
+import { BiUser, BiGroup, BiSearchAlt } from 'react-icons/bi';
 import { getDashboardData, getSchoolById } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
 import { useAcademicYearStore } from '../../store/academicYearStore';
@@ -26,6 +26,9 @@ const Dashboard = () => {
 
   // Student Count Modal State
   const [showStudentCountModal, setShowStudentCountModal] = useState(false);
+
+  // Teacher Attendance Search State
+  const [teacherAttSearch, setTeacherAttSearch] = useState('');
 
   const { selectedAcademicYear } = useAcademicYearStore();
 
@@ -269,17 +272,22 @@ const Dashboard = () => {
       </div>
 
       {/* Row 2: Student Attendance & Teacher Attendance */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-8">
-        <div className="p-6 sm:p-8 lg:p-10 bg-[#141414] border border-[#2A2A2A] rounded-3xl shadow-xl dashboard-panel">
-          <div className="flex items-center justify-between mb-8 pb-4 border-b border-[#2A2A2A]">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-8 items-stretch">
+        <div className="p-6 sm:p-8 lg:p-10 bg-[#141414] border border-[#2A2A2A] rounded-3xl shadow-xl dashboard-panel flex flex-col">
+          <div className="flex items-center justify-between mb-6 pb-4 border-b border-[#2A2A2A]">
             <h3 className="font-['Cinzel'] text-xl font-bold text-[#FFC629]">Student Attendance</h3>
             <span className="text-xs font-bold text-white uppercase tracking-wider bg-[#1E1E1E] px-3 py-1 rounded-lg">By Standard</span>
           </div>
-          <div className="h-[250px] flex flex-col justify-end">
-            {(dashboardData?.['Student Attendance Bar Chart'] || []).length > 0 ? (
+          <div className="h-[290px] flex flex-col justify-end overflow-x-auto">
+            {(() => {
+              const studentAttChart =
+                dashboardData?.['Student Attendance Bar Chart'] ||
+                dashboardData?.['Student Progress Chart'] ||
+                [];
+              return studentAttChart.length > 0 ? (
               <>
-                <div className="flex items-end justify-around h-[180px] border-b border-l border-[#2A2A2A] p-4">
-                  {dashboardData['Student Attendance Bar Chart'].map((item, i) => {
+                <div className="flex items-end justify-around gap-3 min-w-max sm:min-w-0 h-[210px] border-b border-l border-[#2A2A2A] p-4">
+                  {studentAttChart.map((item, i) => {
                     const value = item.attendancePercentage || 0;
                     return (
                       <div
@@ -294,8 +302,8 @@ const Dashboard = () => {
                     );
                   })}
                 </div>
-                <div className="flex justify-around mt-4 text-xs font-bold text-white">
-                  {dashboardData['Student Attendance Bar Chart'].map((item, i) => (
+                <div className="flex justify-around gap-3 min-w-max sm:min-w-0 mt-4 text-xs font-bold text-white">
+                  {studentAttChart.map((item, i) => (
                     <span key={i}>{item.standardName}</span>
                   ))}
                 </div>
@@ -304,39 +312,85 @@ const Dashboard = () => {
               <div className="flex items-center justify-center h-full text-[#F5E6BE] text-sm font-medium">
                 No attendance records available
               </div>
-            )}
+            );
+            })()}
           </div>
         </div>
 
-        <div className="p-6 sm:p-8 lg:p-10 bg-[#141414] border border-[#2A2A2A] rounded-3xl shadow-lg dashboard-panel">
-          <div className="flex items-center justify-between mb-8 pb-4 border-b border-[#2A2A2A]">
-            <h3 className="font-['Cinzel'] text-xl font-bold text-[#FFC629]">Teacher Attendance</h3>
-            <span className="text-xs font-bold text-white uppercase tracking-wider bg-[#1E1E1E] px-3 py-1 rounded-lg">Daily Status</span>
-          </div>
-          <ul className="list-none space-y-3.5">
-            {(dashboardData?.['Teacher Attendance Report'] || []).length > 0 ? (
-              dashboardData['Teacher Attendance Report'].map((teacher, i) => {
-                const status = (teacher.status || 'N/A').toUpperCase();
-                const isPresent = status === 'ACTIVE';
-                return (
-                  <li key={i} className="p-4 border border-[#2A2A2A] bg-[#181818] rounded-xl flex justify-between items-center hover:border-[#FFC629]/40 transition">
-                    <span className="text-white font-bold text-sm">{teacher.teacherName}</span>
-                    <span
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase ${
-                        isPresent
-                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                          : 'bg-red-500/15 text-red-400 border border-red-500/30'
-                      }`}
-                    >
-                      {isPresent ? 'Present' : 'Absent'}
-                    </span>
-                  </li>
-                );
-              })
-            ) : (
-              <li className="p-6 text-center text-[#F5E6BE] text-sm font-medium">No teacher attendance records</li>
-            )}
-          </ul>
+        <div className="p-6 sm:p-8 lg:p-10 bg-[#141414] border border-[#2A2A2A] rounded-3xl shadow-lg dashboard-panel flex flex-col">
+          {(() => {
+            const allTeachersAtt = dashboardData?.['Teacher Attendance Report'] || [];
+            const presentCount = allTeachersAtt.filter(t => (t.status || '').toUpperCase() === 'ACTIVE').length;
+            const absentCount = allTeachersAtt.length - presentCount;
+            const q = teacherAttSearch.trim().toLowerCase();
+            const filteredAtt = q
+              ? allTeachersAtt.filter(t => (t.teacherName || '').toLowerCase().includes(q))
+              : allTeachersAtt;
+
+            return (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-4 border-b border-[#2A2A2A]">
+                  <h3 className="font-['Cinzel'] text-xl font-bold text-[#FFC629]">Teacher Attendance</h3>
+                  <div className="flex items-center gap-2">
+                    {allTeachersAtt.length > 0 && (
+                      <>
+                        <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg">
+                          Present: {presentCount}
+                        </span>
+                        <span className="text-[11px] font-bold text-red-400 bg-red-500/15 border border-red-500/30 px-2.5 py-1 rounded-lg">
+                          Absent: {absentCount}
+                        </span>
+                      </>
+                    )}
+                    <span className="text-xs font-bold text-white uppercase tracking-wider bg-[#1E1E1E] px-3 py-1 rounded-lg">Daily Status</span>
+                  </div>
+                </div>
+
+                {allTeachersAtt.length > 5 && (
+                  <div className="relative mb-3">
+                    <BiSearchAlt className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#A0A0A0] text-base" />
+                    <input
+                      type="text"
+                      placeholder={`Search among ${allTeachersAtt.length} teachers...`}
+                      value={teacherAttSearch}
+                      onChange={(e) => setTeacherAttSearch(e.target.value)}
+                      className="w-full rounded-xl border border-[#2A2A2A] bg-[#101010] py-2 pl-9 pr-3 text-xs font-medium text-white placeholder-[#777777] outline-none focus:border-[#FFC629]"
+                    />
+                  </div>
+                )}
+
+                <ul
+                  className="list-none space-y-2.5 max-h-[245px] overflow-y-auto pr-1.5"
+                  style={{ scrollbarWidth: 'thin', scrollbarColor: '#333333 transparent' }}
+                >
+                  {filteredAtt.length > 0 ? (
+                    filteredAtt.map((teacher, i) => {
+                      const status = (teacher.status || 'N/A').toUpperCase();
+                      const isPresent = status === 'ACTIVE';
+                      return (
+                        <li key={i} className="px-4 py-3 border border-[#2A2A2A] bg-[#181818] rounded-xl flex justify-between items-center hover:border-[#FFC629]/40 transition">
+                          <span className="text-white font-bold text-sm truncate pr-3">{teacher.teacherName}</span>
+                          <span
+                            className={`px-3 py-1 rounded-full text-[11px] font-extrabold uppercase shrink-0 ${
+                              isPresent
+                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                : 'bg-red-500/15 text-red-400 border border-red-500/30'
+                            }`}
+                          >
+                            {isPresent ? 'Present' : 'Absent'}
+                          </span>
+                        </li>
+                      );
+                    })
+                  ) : (
+                    <li className="p-6 text-center text-[#F5E6BE] text-sm font-medium">
+                      {allTeachersAtt.length > 0 ? 'No matching teacher found' : 'No teacher attendance records'}
+                    </li>
+                  )}
+                </ul>
+              </>
+            );
+          })()}
         </div>
       </div>
 

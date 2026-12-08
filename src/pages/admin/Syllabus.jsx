@@ -32,6 +32,8 @@ import {
   updateSyllabusProgress
 } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 /**
  * Parses JWT token payloads safely
@@ -58,6 +60,7 @@ const toNumber = (v) => {
 
 const Syllabus = () => {
   const location = useLocation();
+  const { toast, confirm } = useToast();
 
   const [showModal, setShowModal] = useState(false);
   const [editingSyllabus, setEditingSyllabus] = useState(null);
@@ -100,6 +103,7 @@ const Syllabus = () => {
 
   const showFeedback = (msg, type = 'success') => {
     setFeedback({ message: msg, type });
+    toast.show(msg, type === 'error' ? 'error' : 'success');
     setTimeout(() => setFeedback(null), 3000);
   };
 
@@ -293,7 +297,13 @@ const Syllabus = () => {
   };
 
   const handleDelete = async (syl) => {
-    if (!window.confirm(`Are you sure you want to delete the syllabus assignment for "${syl.title}"?`)) return;
+    const ok = await confirm({
+      title: 'Delete Syllabus',
+      message: `Are you sure you want to delete the syllabus assignment for "${syl.title}"?`,
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const res = await deleteSyllabus({ id: syl.id, schoolId });
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
@@ -304,7 +314,7 @@ const Syllabus = () => {
       }
     } catch (err) {
       console.error('Error revoking syllabus:', err);
-      showFeedback('Failed to revoke syllabus assignment.', 'error');
+      showFeedback(getApiErrorMessage(err, 'Failed to revoke syllabus assignment.'), 'error');
     }
   };
 

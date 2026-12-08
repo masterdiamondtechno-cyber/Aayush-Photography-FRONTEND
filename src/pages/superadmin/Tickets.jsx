@@ -6,12 +6,15 @@ import {
 } from 'react-icons/bi';
 import DataTable from '../../components/common/DataTable';
 import { getGlobalTickets, updateTicketStatus, updateTicketPriority, updateTicketNotes } from '../../api/api';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 /**
  * SuperAdmin — Support Tickets
  * Unified view of all support requests across the platform
  */
 const SuperAdminTickets = () => {
+  const { toast } = useToast();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -58,7 +61,7 @@ const SuperAdminTickets = () => {
       fetchTickets();
       if (selectedTicket?.id === id) setShowDetailModal(false);
     } catch (err) {
-      alert('Failed to update ticket');
+      toast.error(getApiErrorMessage(err, 'Failed to update ticket'));
     }
   };
 
@@ -70,9 +73,9 @@ const SuperAdminTickets = () => {
       
       // Update local ticket list so it reflects immediately without refetching
       setTickets(prev => prev.map(t => t.id === selectedTicket.id ? { ...t, internalNotes: internalNotesText } : t));
-      alert('Internal notes saved successfully');
+      toast.success('Internal notes saved successfully');
     } catch (err) {
-      alert('Failed to save internal notes');
+      toast.error(getApiErrorMessage(err, 'Failed to save internal notes'));
     } finally {
       setNotesSaving(false);
     }

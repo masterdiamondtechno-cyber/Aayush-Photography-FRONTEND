@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BiPlayCircle, BiPlus, BiEditAlt, BiTrash, BiPlay, BiCalendar, BiTime, BiDownload, BiSearch, BiFilterAlt } from 'react-icons/bi';
 import DataTable from '../../components/common/DataTable';
+import { useToast } from '../../context/ToastContext';
 
 
 /**
@@ -21,6 +22,7 @@ const MOCK_RECORDED_LECTURES = [
  * Upload, manage and organize recorded lectures
  */
 const RecordedTeacherLecture = () => {
+  const { toast } = useToast();
   const [showModal, setShowModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('All');
@@ -250,7 +252,7 @@ const RecordedTeacherLecture = () => {
               </div>
               <div className="rl-flex-end rl-gap-1 rl-mt-1">
                 <button className="btn rl-btn-outline" onClick={() => setShowModal(false)}>Cancel</button>
-                <button className="btn btn-primary" onClick={() => { alert('Lecture uploaded successfully!'); setShowModal(false); }}>
+                <button className="btn btn-primary" onClick={() => { toast.success('Lecture uploaded successfully!'); setShowModal(false); }}>
                   <BiPlus /> Upload Lecture
                 </button>
               </div>

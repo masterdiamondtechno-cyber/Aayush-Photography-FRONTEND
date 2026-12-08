@@ -24,6 +24,8 @@ import {
   BiTrendingUp
 } from 'react-icons/bi';
 import { getAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { 
   createEmployee, 
   updateEmployee, 
@@ -70,6 +72,7 @@ const getRoleLabel = (roleType) => {
 };
 
 export default function EmployeePage() {
+  const { toast } = useToast();
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -330,11 +333,11 @@ export default function EmployeePage() {
           setSelectedEmployee({ ...selectedEmployee, ...payload });
         }
       } else {
-        alert(res?.message || 'Operation failed. Please verify employee parameters.');
+        toast.error(res?.message || 'Operation failed. Please verify employee parameters.');
       }
     } catch (err) {
       console.error('Save employee error:', err);
-      alert(err.message || 'Server encountered an error compiling employee record.');
+      toast.error(getApiErrorMessage(err, 'Server encountered an error compiling employee record.'));
     } finally {
       setActionLoading(false);
     }
@@ -356,11 +359,11 @@ export default function EmployeePage() {
           setSelectedEmployee(prev => ({ ...prev, status: nextStatus }));
         }
       } else {
-        alert(res?.message || 'Unable to modify status.');
+        toast.error(res?.message || 'Unable to modify status.');
       }
     } catch (err) {
       console.error('Status swap error:', err);
-      alert('Error communicating status update with database.');
+      toast.error('Error communicating status update with database.');
     }
   };
 
@@ -383,11 +386,11 @@ export default function EmployeePage() {
         setDrawerOpen(false);
         fetchEmployees();
       } else {
-        alert(res?.message || 'Failed to purge employee.');
+        toast.error(res?.message || 'Failed to purge employee.');
       }
     } catch (err) {
       console.error('Delete employee error:', err);
-      alert('Database error during delete request execution.');
+      toast.error('Database error during delete request execution.');
     } finally {
       setActionLoading(false);
     }
@@ -426,7 +429,7 @@ export default function EmployeePage() {
   // CSV Export Trigger
   const handleExportCSV = () => {
     if (filteredEmployees.length === 0) {
-      alert('No employee records in current filter criteria to export.');
+      toast.info('No employee records in current filter criteria to export.');
       return;
     }
 

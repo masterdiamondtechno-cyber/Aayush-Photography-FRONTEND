@@ -14,6 +14,8 @@ import {
   markAssignmentAsSeen
 } from '../../api/api';
 import { useStudentSearch } from '../../contexts/StudentSearchContext';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 
 const getStoredValue = (key) => sessionStorage.getItem(key) ?? localStorage.getItem(key) ?? '';
@@ -40,6 +42,7 @@ const isPastDue = (dueDate) => {
 };
 
 const Workspace = () => {
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('assignments');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -232,16 +235,16 @@ const Workspace = () => {
       });
 
       if (response?.status === 'SUCCESS' || response?.code === 200) {
-        alert('Assignment submitted successfully!');
+        toast.success('Assignment submitted successfully!');
         setShowSubmitModal(false);
         // Refresh assignments tab to update button states
         if (activeTab === 'assignments') fetchData();
         else await loadSubmissionsMap();
       } else {
-        alert(response?.message || 'Submission failed');
+        toast.error(response?.message || 'Submission failed');
       }
     } catch (err) {
-      alert(err.message || 'An error occurred during submission');
+      toast.error(getApiErrorMessage(err, 'An error occurred during submission'));
     } finally {
       setSubmitting(false);
     }

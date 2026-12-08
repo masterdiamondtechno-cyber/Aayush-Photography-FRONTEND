@@ -9,6 +9,7 @@ import {
   getTodayAttendanceSummary
 } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
 import { 
   BiCheck, 
   BiX, 
@@ -45,6 +46,7 @@ const parseJwtPayload = (token) => {
 };
 
 const Attendance = () => {
+  const { toast } = useToast();
   // Session details
   let schoolId = toNumber(sessionStorage.getItem('schoolId') || localStorage.getItem('schoolId'));
   let academicYearId = toNumber(getAuthValue('academicYearId'));
@@ -289,7 +291,7 @@ const Attendance = () => {
   // Save Attendance to Backend
   const handleSaveAttendance = async () => {
     if (students.length === 0) {
-      alert('Roster is empty. Fetch students first before saving.');
+      toast.warning('Roster is empty. Fetch students first before saving.');
       return;
     }
 

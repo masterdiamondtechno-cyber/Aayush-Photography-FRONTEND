@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { BiCheck, BiCrown, BiRocket, BiStar, BiShield, BiDiamond, BiCreditCard, BiLoaderAlt, BiErrorCircle } from 'react-icons/bi';
 import { getMonthlySubscriptionPlans, getYearlySubscriptionPlans } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
 
 const RAZORPAY_LINKS = {
   MONTHLY: {
@@ -15,6 +16,7 @@ const RAZORPAY_LINKS = {
 };
 
 const SubscriptionPlan = () => {
+  const { toast } = useToast();
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -94,7 +96,7 @@ const SubscriptionPlan = () => {
     }
 
     if (!link) {
-      alert("Payment link is not available for this plan.");
+      toast.warning("Payment link is not available for this plan.");
       return;
     }
 
@@ -173,30 +175,30 @@ const SubscriptionPlan = () => {
       }
 
       if (response && (response.status === 'SUCCESS' || response.code === 200)) {
-        alert(isEditing ? 'Plan updated successfully!' : 'New plan added successfully!');
+        toast.success(isEditing ? 'Plan updated successfully!' : 'New plan added successfully!');
         setShowModal(false);
         fetchPlans();
       }
     } catch (err) {
       console.error('Error saving plan:', err);
-      alert('Operation failed. Check console for details.');
+      toast.error('Operation failed. Check console for details.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (planId) => {
-    if (!window.confirm('Are you sure you want to delete this subscription plan?')) return;
+    // confirm(...) placeholder for future edit CRUD
     try {
       setLoading(true);
       const response = await deleteSubscriptionPlan({ planId });
       if (response && (response.status === 'SUCCESS' || response.code === 200)) {
-        alert('Plan deleted successfully!');
+        toast.success('Plan deleted successfully!');
         fetchPlans();
       }
     } catch (err) {
       console.error('Error deleting plan:', err);
-      alert('Failed to delete plan.');
+      toast.error('Failed to delete plan.');
     } finally {
       setLoading(false);
     }

@@ -13,11 +13,14 @@ import {
   getAllTeachers
 } from "../../api/api";
 import { getAuthValue } from "../../utils/auth";
+import { useToast } from "../../context/ToastContext";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 
 const MONTHS = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
 
 const TeacherPayment = () => {
+  const { toast, confirm } = useToast();
   const [pageData, setPageData] = useState({ totalPayroll: 0, totalDisbursed: 0, totalPending: 0, pendingCount: 0, payPeriod: '', payments: [] });
   const [showPayModal, setShowPayModal] = useState(false);
   const [selectedPay, setSelectedPay] = useState(null);
@@ -49,6 +52,7 @@ const TeacherPayment = () => {
 
   const showFeedback = (msg, type = 'success') => {
     setFeedback({ message: msg, type });
+    toast.show(msg, type === 'error' ? 'error' : 'success');
     setTimeout(() => setFeedback(null), 3000);
   };
 
@@ -214,14 +218,20 @@ const TeacherPayment = () => {
   };
 
   const handleDelete = async (payment) => {
-    if (!window.confirm(`Delete payment ${payment.receiptNumber}?`)) return;
+    const ok = await confirm({
+      title: 'Delete Payment Record',
+      message: `Delete payment ${payment.receiptNumber}?`,
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await deleteTeacherPaymentRecord({ teacherPaymentId: payment.teacherPaymentId, schoolId });
       showFeedback('Payment deleted successfully');
       fetchPageData();
     } catch (err) {
       console.error('Error deleting payment:', err);
-      showFeedback('Failed to delete payment', 'error');
+      showFeedback(getApiErrorMessage(err, 'Failed to delete payment'), 'error');
     }
   };
 

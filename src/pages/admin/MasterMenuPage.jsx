@@ -4,6 +4,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { getAuthValue } from "../../utils/auth";
 import { getMasterSetupStatus, createAcademicYear, activateAcademicYear } from "../../api/api";
 import { useAcademicYearStore } from "../../store/academicYearStore";
+import { useToast } from "../../context/ToastContext";
+import { getApiErrorMessage } from "../../utils/apiError";
 import { 
   BiCalendar, 
   BiBuilding, 
@@ -27,6 +29,7 @@ import {
 const MasterMenuPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { toast } = useToast();
 
   const { setActiveAcademicYear, setSelectedAcademicYear } = useAcademicYearStore();
 
@@ -298,7 +301,21 @@ const MasterMenuPage = () => {
   const handleSaveYear = async (e) => {
     e.preventDefault();
     if (!yearFormData.startDate || !yearFormData.endDate) {
-      alert("All fields are required");
+      toast.warning("All fields are required");
+      return;
+    }
+    const startYear = Number(String(yearFormData.startDate).split("-")[0]);
+    const endYear = Number(String(yearFormData.endDate).split("-")[0]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(yearFormData.startDate) || startYear < 1900 || startYear > 2099) {
+      toast.warning("Start Date must have a valid 4-digit year (1900-2099).");
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(yearFormData.endDate) || endYear < 1900 || endYear > 2099) {
+      toast.warning("End Date must have a valid 4-digit year (1900-2099).");
+      return;
+    }
+    if (yearFormData.endDate <= yearFormData.startDate) {
+      toast.warning("End Date must be after Start Date.");
       return;
     }
     setSavingYear(true);
@@ -307,7 +324,7 @@ const MasterMenuPage = () => {
       const payload = {
         schoolId,
         ...yearFormData,
-        yearName: `${yearFormData.startDate.slice(0, 4)}-${yearFormData.endDate.slice(0, 4)}`
+        yearName: `${startYear}-${endYear}`
       };
       const response = await createAcademicYear(payload);
       if (response && response.status === "SUCCESS") {
@@ -327,8 +344,10 @@ const MasterMenuPage = () => {
             sessionStorage.setItem("academicYearId", JSON.stringify(newYearId));
           }
           setYearSuccessMsg("Academic Year created and activated successfully! Updating setup flow...");
+          toast.success("Academic Year created and activated successfully!");
         } else {
           setYearSuccessMsg("Academic Year created successfully! Updating setup flow...");
+          toast.success("Academic Year created successfully!");
         }
 
         setTimeout(() => {
@@ -338,11 +357,11 @@ const MasterMenuPage = () => {
           window.location.reload();
         }, 1500);
       } else {
-        alert(response.message || "Failed to create Academic Year");
+        toast.error(response.message || "Failed to create Academic Year");
       }
     } catch (error) {
       console.error("Failed to create academic year inline:", error);
-      alert(error.message || "Operation failed");
+      toast.error(getApiErrorMessage(error, "Operation failed"));
     } finally {
       setSavingYear(false);
     }
@@ -518,13 +537,15 @@ const MasterMenuPage = () => {
               </div>
             )}
 
-            <form onSubmit={handleSaveYear} className="premium-styled-form" >
+            <form onSubmit={handleSaveYear} noValidate className="premium-styled-form" >
               <div className="modal-form-body">
                 <div className="modal-grid">
                   <div className="form-item-wrapper">
                     <label>Start Date</label>
                     <input 
                       type="date" 
+                      min="1900-01-01"
+                      max="2099-12-31"
                       value={yearFormData.startDate}
                       onChange={(e) => setYearFormData({ ...yearFormData, startDate: e.target.value })}
                       required 
@@ -535,6 +556,8 @@ const MasterMenuPage = () => {
                     <label>End Date</label>
                     <input 
                       type="date" 
+                      min={yearFormData.startDate || "1900-01-01"}
+                      max="2099-12-31"
                       value={yearFormData.endDate}
                       onChange={(e) => setYearFormData({ ...yearFormData, endDate: e.target.value })}
                       required 

@@ -29,12 +29,15 @@ import {
 } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
 import { useAcademicYearStore } from '../../store/academicYearStore';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 /**
  * Premium Admin Settings Page
  */
 const Settings = () => {
   const location = useLocation();
+  const { toast, confirm } = useToast();
   const [activeTab, setActiveTab] = useState('profile');
   
   // Academic Years State
@@ -196,7 +199,7 @@ const Settings = () => {
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     if (!profileForm.schoolName || !profileForm.email || !profileForm.phoneNo) {
-      alert('School Name, Email, and Phone Number are required.');
+      toast.warning('School Name, Email, and Phone Number are required.');
       return;
     }
 
@@ -220,24 +223,25 @@ const Settings = () => {
       const response = await updateSchool(formDataObj);
       if (response && response.status === 'SUCCESS') {
         setSuccessMsg('School profile updated successfully!');
+        toast.success('School profile updated successfully!');
         fetchSchoolDetails();
         setTimeout(() => setSuccessMsg(''), 3000);
       } else {
-        alert(response.message || 'Failed to update profile');
+        toast.error(response.message || 'Failed to update profile');
       }
     } catch (err) {
-      alert(err.message || 'Failed to update profile');
+      toast.error(getApiErrorMessage(err, 'Failed to update profile'));
     }
   };
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
     if (!passwordForm.newPassword || !passwordForm.confirmPassword) {
-      alert('Please fill out all fields.');
+      toast.warning('Please fill out all fields.');
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      alert('New Password and Confirm Password do not match.');
+      toast.warning('New Password and Confirm Password do not match.');
       return;
     }
 
@@ -252,13 +256,14 @@ const Settings = () => {
       const response = await updateSchoolPassword(payload);
       if (response && response.status === 'SUCCESS') {
         setSuccessMsg('Password updated successfully!');
+        toast.success('Password updated successfully!');
         setPasswordForm({ newPassword: '', confirmPassword: '' });
         setTimeout(() => setSuccessMsg(''), 3000);
       } else {
-        alert(response.message || 'Failed to update password.');
+        toast.error(response.message || 'Failed to update password.');
       }
     } catch (err) {
-      alert(err.message || 'Failed to update password.');
+      toast.error(getApiErrorMessage(err, 'Failed to update password.'));
     }
   };
 
@@ -310,7 +315,21 @@ const Settings = () => {
   const handleSaveYear = async (e) => {
     e.preventDefault();
     if (!formData.startDate || !formData.endDate) {
-      alert('All fields are required');
+      toast.warning('All fields are required');
+      return;
+    }
+    const startYear = Number(String(formData.startDate).split('-')[0]);
+    const endYear = Number(String(formData.endDate).split('-')[0]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(formData.startDate) || startYear < 1900 || startYear > 2099) {
+      toast.warning('Start Date must have a valid 4-digit year (1900-2099).');
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(formData.endDate) || endYear < 1900 || endYear > 2099) {
+      toast.warning('End Date must have a valid 4-digit year (1900-2099).');
+      return;
+    }
+    if (formData.endDate <= formData.startDate) {
+      toast.warning('End Date must be after Start Date.');
       return;
     }
 
@@ -318,7 +337,7 @@ const Settings = () => {
       const payload = {
         schoolId,
         ...formData,
-        yearName: `${formData.startDate.slice(0, 4)}-${formData.endDate.slice(0, 4)}`
+        yearName: `${startYear}-${endYear}`
       };
 
       let response;
@@ -338,7 +357,9 @@ const Settings = () => {
           sessionStorage.setItem("academicYearId", JSON.stringify(savedYear.academicYearId));
         }
 
-        setSuccessMsg(editingYear ? 'Academic Year updated successfully!' : 'Academic Year created successfully!');
+        const msg = editingYear ? 'Academic Year updated successfully!' : 'Academic Year created successfully!';
+        setSuccessMsg(msg);
+        toast.success(msg);
         setShowModal(false);
         fetchAcademicYears();
 
@@ -352,12 +373,17 @@ const Settings = () => {
         }
       }
     } catch (error) {
-      alert(error.message || 'Operation failed');
+      toast.error(getApiErrorMessage(error, 'Operation failed'));
     }
   };
 
   const handleActivate = async (yearId) => {
-    if (!window.confirm('Are you sure you want to activate this academic year? This will set it as current and automatically refresh contextual data.')) return;
+    const ok = await confirm({
+      title: 'Activate Academic Year',
+      message: 'Are you sure you want to activate this academic year? This will set it as current and refresh contextual data.',
+      confirmText: 'Activate',
+    });
+    if (!ok) return;
     try {
       const response = await activateAcademicYear({ schoolId, academicYearId: yearId });
       if (response && response.status === 'SUCCESS') {
@@ -367,6 +393,7 @@ const Settings = () => {
           setSelectedAcademicYear(activated);
         }
         setSuccessMsg('Academic Year activated successfully!');
+        toast.success('Academic Year activated successfully!');
         fetchAcademicYears();
         setTimeout(() => {
           setSuccessMsg('');
@@ -374,21 +401,27 @@ const Settings = () => {
         }, 1500);
       }
     } catch (error) {
-      alert(error.message || 'Activation failed');
+      toast.error(getApiErrorMessage(error, 'Activation failed'));
     }
   };
 
   const handleArchive = async (yearId) => {
-    if (!window.confirm('Are you sure you want to archive this academic year?')) return;
+    const ok = await confirm({
+      title: 'Archive Academic Year',
+      message: 'Are you sure you want to archive this academic year?',
+      confirmText: 'Archive',
+    });
+    if (!ok) return;
     try {
       const response = await archiveAcademicYear({ schoolId, academicYearId: yearId });
       if (response && response.status === 'SUCCESS') {
         setSuccessMsg('Academic Year archived successfully!');
+        toast.success('Academic Year archived successfully!');
         fetchAcademicYears();
         setTimeout(() => setSuccessMsg(''), 3000);
       }
     } catch (error) {
-      alert(error.message || 'Archiving failed');
+      toast.error(getApiErrorMessage(error, 'Archiving failed'));
     }
   };
 
@@ -787,7 +820,7 @@ const Settings = () => {
                               >
                                 <BiEditAlt />
                               </button>
-                              {year.status === 'ACTIVE' && (
+                              {!year.isCurrent && year.status !== 'ARCHIVED' && (
                                 <button 
                                   title="Archive Term" 
                                   onClick={() => handleArchive(year.academicYearId)}
@@ -818,13 +851,15 @@ const Settings = () => {
                         {editingYear ? 'Update dates and status of the academic term.' : 'Set up a new active year calendar for your institution.'}
                       </p>
                     </div>
-                    <form onSubmit={handleSaveYear} className="premium-styled-form">
+                    <form onSubmit={handleSaveYear} noValidate className="premium-styled-form">
                       <div className="modal-form-body">
                         <div className="modal-grid">
                           <div className="form-item-wrapper">
                             <label>Start Date</label>
                             <input 
                               type="date" 
+                              min="1900-01-01"
+                              max="2099-12-31"
                               value={formData.startDate}
                               onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                               required 
@@ -834,6 +869,8 @@ const Settings = () => {
                             <label>End Date</label>
                             <input 
                               type="date" 
+                              min={formData.startDate || "1900-01-01"}
+                              max="2099-12-31"
                               value={formData.endDate}
                               onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
                               required 

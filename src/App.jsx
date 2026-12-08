@@ -75,6 +75,7 @@ import ClassPage from "./pages/admin/ClassPage";
 import EmployeePage from "./pages/admin/EmployeePage";
 import TeacherLeave from "./pages/teacher/TeacherLeave";
 import ErrorBoundary from "./components/common/ErrorBoundary";
+import { ToastProvider } from "./context/ToastContext";
 
 const DashboardRedirect = () => {
   return <Navigate to={getDashboardURL()} replace />;
@@ -87,8 +88,9 @@ const DashboardRedirect = () => {
 function App() {
   return (
     <Router>
-      <div className="app-container">
-        <ErrorBoundary>
+      <ToastProvider>
+        <div className="app-container">
+          <ErrorBoundary>
           <Routes>
             {/* Public Routes - Ayushyachi Photography */}
             <Route path="/" element={<PublicLayout />}>
@@ -214,7 +216,8 @@ function App() {
           </Route>
         </Routes>
         </ErrorBoundary>
-      </div>
+        </div>
+      </ToastProvider>
     </Router>
   );
 }

@@ -4,12 +4,15 @@ import {
   BiCalendar, BiLoaderAlt, BiBuilding
 } from 'react-icons/bi';
 import { getPendingSchools, approveSchool, getSchoolById } from '../../api/api';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 /**
  * SuperAdmin — Institute Approval Page
  * Luxury Dark Gold Theme for Ayushyachi Photography
  */
 const AyushyachiInstituteApproval = () => {
+  const { toast } = useToast();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
@@ -59,7 +62,7 @@ const AyushyachiInstituteApproval = () => {
       setSelectedSchool(school);
     } catch (err) {
       console.error("Failed to fetch school details:", err);
-      alert("Could not load school details. Please try again.");
+      toast.error(getApiErrorMessage(err, "Could not load school details. Please try again."));
     } finally {
       setModalLoading(false);
     }
@@ -75,10 +78,10 @@ const AyushyachiInstituteApproval = () => {
       
       setRequests(prev => prev.filter(r => r.id !== requestId));
       setSelectedSchool(null);
-      alert(`Institute ${status === 'approve' ? 'Approved' : 'Rejected'} successfully!`);
+      toast.success(`Institute ${status === 'approve' ? 'Approved' : 'Rejected'} successfully!`);
     } catch (error) {
       console.error(`Failed to ${status} school:`, error);
-      alert('Action failed. Please try again.');
+      toast.error(getApiErrorMessage(error, 'Action failed. Please try again.'));
     } finally {
       setActionLoading(null);
     }

@@ -3,9 +3,12 @@ import { BiWallet, BiPlus, BiSearch, BiEditAlt, BiTrash, BiDownload, BiCheck, Bi
 import DataTable from '../../components/common/DataTable';
 import { getFeePageData, createFeePayment, updateFeePayment, deleteFeePayment, getAllStudents, getFeeStructuresByStandard, getAllStandards } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 
 const FeeCollection = () => {
+  const { toast, confirm } = useToast();
   const schoolId = getAuthValue('schoolId');
   const academicYearId = getAuthValue('academicYearId');
 
@@ -194,13 +197,20 @@ const FeeCollection = () => {
   };
 
   const handleDeleteStructure = async (structure) => {
-    if (!window.confirm(`Delete fee structure "${structure.feeName}"? This will remove it from standard fees.`)) return;
+    const ok = await confirm({
+      title: 'Delete Fee Structure',
+      message: `Delete fee structure "${structure.feeName}"? This will remove it from standard fees.`,
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await deleteFeeStructure({ feeStructureId: structure.feeStructureId, schoolId });
+      toast.success(`Deleted fee structure "${structure.feeName}"`);
       fetchStructures();
       fetchData(); // Refresh collection stats too
     } catch (err) {
-      alert('Delete failed: ' + (err.message || 'Unknown error'));
+      toast.error('Delete failed: ' + getApiErrorMessage(err, 'Unknown error'));
     }
   };
 
@@ -255,23 +265,31 @@ const FeeCollection = () => {
           await createFeeStructure(payload);
         }
         setShowModal(false);
+        toast.success(editingStructure ? 'Fee structure updated!' : 'Fee structure created!');
         fetchStructures();
         fetchData(); // Refresh collection stats to represent new standards
       }
     } catch (err) {
-      alert('Error: ' + (err.message || 'Operation failed'));
+      toast.error(getApiErrorMessage(err, 'Operation failed'));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (record) => {
-    if (!window.confirm(`Delete payment #${record.receiptNumber || record.paymentId}?`)) return;
+    const ok = await confirm({
+      title: 'Delete Payment Record',
+      message: `Delete payment #${record.receiptNumber || record.paymentId}?`,
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await deleteFeePayment({ paymentId: record.paymentId, schoolId });
+      toast.success('Payment record deleted!');
       fetchData();
     } catch (err) {
-      alert('Delete failed: ' + (err.message || 'Unknown error'));
+      toast.error('Delete failed: ' + getApiErrorMessage(err, 'Unknown error'));
     }
   };
 

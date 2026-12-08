@@ -2,8 +2,11 @@ import React, { useState, useEffect } from "react";
 import { BiCalendarCheck, BiCalendar } from "react-icons/bi";
 import { applyStudentLeave, getStudentLeaves } from "../../api/api";
 import { getAuthValue } from "../../utils/auth";
+import { useToast } from "../../context/ToastContext";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function StudentLeave() {
+  const { toast } = useToast();
   const [formData, setFormData] = useState({
     leaveType: "",
     fromDate: "",
@@ -71,15 +74,15 @@ export default function StudentLeave() {
     e.preventDefault();
 
     if (!formData.leaveType) {
-      alert("Please select a leave type.");
+      toast.warning("Please select a leave type.");
       return;
     }
     if (!formData.fromDate || !formData.toDate) {
-      alert("Please select both from and to dates.");
+      toast.warning("Please select both from and to dates.");
       return;
     }
     if (!formData.reason.trim()) {
-      alert("Please provide a reason for the leave.");
+      toast.warning("Please provide a reason for the leave.");
       return;
     }
 
@@ -96,7 +99,7 @@ export default function StudentLeave() {
       });
       
       console.log(res);
-      alert("Leave applied successfully");
+      toast.success("Leave applied successfully");
       
       // Reset form
       setFormData({
@@ -110,7 +113,7 @@ export default function StudentLeave() {
       // Refresh leave history
       fetchLeaves();
     } catch (err) {
-      alert(err.message || err || "Failed to apply leave");
+      toast.error(getApiErrorMessage(err, "Failed to apply leave"));
     }
   };
 

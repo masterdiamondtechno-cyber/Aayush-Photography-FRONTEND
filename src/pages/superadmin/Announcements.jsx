@@ -8,8 +8,11 @@ import {
   getAllGlobalAnnouncements, 
   deleteGlobalAnnouncement 
 } from '../../api/api';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 const SuperAdminAnnouncements = () => {
+  const { toast, confirm } = useToast();
   const [target, setTarget] = useState('ALL');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
@@ -45,33 +48,39 @@ const SuperAdminAnnouncements = () => {
         targetAudience: target
       });
       if (response && response.status === 'SUCCESS') {
-        alert('Broadcast sent successfully!');
+        toast.success('Broadcast sent successfully!');
         setSubject('');
         setMessage('');
         fetchAnnouncements();
       } else {
-        alert(response.message || 'Failed to send broadcast');
+        toast.error(response.message || 'Failed to send broadcast');
       }
     } catch (err) {
       console.error(err);
-      alert(err.message || 'Error sending broadcast');
+      toast.error(getApiErrorMessage(err, 'Error sending broadcast'));
     } finally {
       setSending(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this announcement?')) return;
+    const ok = await confirm({
+      title: 'Delete Announcement',
+      message: 'Are you sure you want to delete this announcement?',
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const response = await deleteGlobalAnnouncement(id);
       if (response && response.status === 'SUCCESS') {
         fetchAnnouncements();
       } else {
-        alert(response.message || 'Failed to delete announcement');
+        toast.error(response.message || 'Failed to delete announcement');
       }
     } catch (err) {
       console.error(err);
-      alert(err.message || 'Error deleting announcement');
+      toast.error(getApiErrorMessage(err, 'Error deleting announcement'));
     }
   };
 

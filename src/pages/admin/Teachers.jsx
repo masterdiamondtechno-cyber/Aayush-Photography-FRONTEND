@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import DataTable from '../../components/common/DataTable';
+import ExcelBulkUploadModal from '../../components/common/ExcelBulkUploadModal';
 import { getAuthValue, setAuthValue } from '../../utils/auth';
 import { useAcademicYearStore } from '../../store/academicYearStore';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { 
   BiPlus, 
   BiSearchAlt, 
@@ -11,8 +14,6 @@ import {
   BiX, 
   BiCheck, 
   BiUpload, 
-  BiDownload, 
-  BiSpreadsheet, 
   BiLoader, 
   BiBuildings, 
   BiCalendar, 
@@ -23,8 +24,6 @@ import {
   BiKey
 } from 'react-icons/bi';
 import { 
-  downloadExcelTemplate, 
-  uploadExcel, 
   getAllStandards, 
   getAllDivisionsByStandardId,
   getAllTeachers,
@@ -59,10 +58,15 @@ const toNumber = (v) => {
   return Number.isFinite(n) ? n : null;
 };
 
+const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+const MOBILE_REGEX = /^\d{10}$/;
+const AADHAR_REGEX = /^\d{12}$/;
+
 /**
  * Teachers Management Page (Admin) — Complete API Integrated
  */
 const Teachers = () => {
+  const { toast, confirm } = useToast();
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -84,15 +88,8 @@ const Teachers = () => {
   const [standards, setStandards] = useState([]);
   const [divisions, setDivisions] = useState([]);
 
-  // Excel upload states
+  // Excel upload modal
   const [showUploadModal, setShowUploadModal] = useState(false);
-  const [uploadStandards, setUploadStandards] = useState([]);
-  const [uploadDivisions, setUploadDivisions] = useState([]);
-  const [uploadForm, setUploadForm] = useState({ standardId: '', divisionId: '' });
-  const [uploadFile, setUploadFile] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadResult, setUploadResult] = useState(null);
-  const uploadFileRef = useRef(null);
 
   // Derive session variables synchronously + reactively from store
   const selectedAcademicYear = useAcademicYearStore((state) => state.selectedAcademicYear);
@@ -153,6 +150,7 @@ const Teachers = () => {
     divisionId: ''
   };
   const [formData, setFormData] = useState(emptyForm);
+  const [formErrors, setFormErrors] = useState({});
 
   // Fetch all teachers from API
   const fetchTeachers = useCallback(async () => {
@@ -212,12 +210,14 @@ const Teachers = () => {
   const handleAdd = () => {
     setEditingTeacher(null);
     setFormData(emptyForm);
+    setFormErrors({});
     setDivisions([]);
     setShowFormModal(true);
   };
 
   const handleEdit = async (teacher) => {
     setEditingTeacher(teacher);
+    setFormErrors({});
     setFormData({
       teacherName: teacher.teacherName || '',
       gender: teacher.gender || '',
@@ -260,7 +260,23 @@ const Teachers = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    
+
+    if (formErrors[name]) {
+      setFormErrors(prev => ({ ...prev, [name]: '' }));
+    }
+
+    if (name === 'aadharCardNumber') {
+      const digitsOnly = value.replace(/\D/g, '').slice(0, 12);
+      setFormData(prev => ({ ...prev, aadharCardNumber: digitsOnly }));
+      return;
+    }
+
+    if (name === 'mobileNumber') {
+      const digitsOnly = value.replace(/\D/g, '').slice(0, 10);
+      setFormData(prev => ({ ...prev, mobileNumber: digitsOnly }));
+      return;
+    }
+
     // Auto-calculate monthly salary or annual salary if applicable
     if (name === 'monthlySalary') {
       const annual = value ? (Number(value) * 12).toString() : '';
@@ -305,14 +321,70 @@ const Teachers = () => {
     }
   };
 
+  const validateTeacherForm = () => {
+    const errs = {};
+    const name = (formData.teacherName || '').trim();
+    const email = (formData.emailId || '').trim();
+    const mobile = (formData.mobileNumber || '').trim();
+    const aadhar = (formData.aadharCardNumber || '').replace(/[\s-]+/g, '').trim();
+
+    if (!name) {
+      errs.teacherName = 'Full name is required.';
+    } else if (name.length > 100) {
+      errs.teacherName = 'Full name must be under 100 characters.';
+    }
+
+    if (!email) {
+      errs.emailId = 'Email address is required.';
+    } else if (email.length > 100 || !EMAIL_REGEX.test(email)) {
+      errs.emailId = 'Enter a valid email address (e.g. name@school.com, max 100 chars).';
+    }
+
+    if (!mobile) {
+      errs.mobileNumber = 'Mobile number is required.';
+    } else if (!MOBILE_REGEX.test(mobile)) {
+      errs.mobileNumber = 'Mobile number must be exactly 10 digits.';
+    }
+
+    if (aadhar && !AADHAR_REGEX.test(aadhar)) {
+      errs.aadharCardNumber = 'Aadhar card number must be exactly 12 digits.';
+    }
+
+    if (formData.dateOfBirth) {
+      const dobYear = Number(String(formData.dateOfBirth).split('-')[0]);
+      const todayStr = new Date().toISOString().split('T')[0];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(formData.dateOfBirth) || dobYear < 1900 || dobYear > 2099 || formData.dateOfBirth >= todayStr) {
+        errs.dateOfBirth = 'Enter a valid Date of Birth in the past.';
+      }
+    }
+
+    if (formData.joiningDate) {
+      const joinYear = Number(String(formData.joiningDate).split('-')[0]);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(formData.joiningDate) || joinYear < 1900 || joinYear > 2099) {
+        errs.joiningDate = 'Enter a valid 4-digit joining year.';
+      }
+    }
+
+    setFormErrors(errs);
+    const firstError = Object.values(errs)[0];
+    if (firstError) {
+      toast.warning(firstError);
+      return false;
+    }
+    return true;
+  };
+
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!schoolId || !academicYearId) {
-      alert('Session context (School or Academic Year) is missing. Please select an academic year or sign in again.');
+      toast.warning('Session context (School or Academic Year) is missing. Please select an academic year or sign in again.');
       return;
     }
+    if (!validateTeacherForm()) return;
+
     setActionLoading(true);
     try {
+      const cleanAadhar = formData.aadharCardNumber ? formData.aadharCardNumber.replace(/[\s-]+/g, '').trim() : '';
       const payload = {
         schoolId: Number(schoolId),
         academicYearId: Number(academicYearId),
@@ -327,7 +399,7 @@ const Teachers = () => {
         monthlySalary: formData.monthlySalary ? String(formData.monthlySalary).trim() : null,
         paidInHandSalary: formData.paidInHandSalary ? String(formData.paidInHandSalary).trim() : null,
         address: formData.address ? formData.address.trim() : null,
-        aadharCardNumber: formData.aadharCardNumber ? formData.aadharCardNumber.trim() : null,
+        aadharCardNumber: cleanAadhar || null,
         status: formData.status || 'ACTIVE',
         standardId: formData.standardId ? Number(formData.standardId) : null,
         divisionId: formData.divisionId ? Number(formData.divisionId) : null
@@ -343,13 +415,14 @@ const Teachers = () => {
 
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
         setShowFormModal(false);
+        toast.success(editingTeacher ? 'Teacher record updated successfully!' : 'Teacher onboarded successfully!');
         fetchTeachers();
       } else {
-        alert(res?.message || 'Action unsuccessful');
+        toast.error(res?.message || 'Action unsuccessful');
       }
     } catch (err) {
       console.error('Error saving teacher:', err);
-      alert(err?.response?.data?.message || err?.message || 'Operation failed. Please verify duplicates.');
+      toast.error(getApiErrorMessage(err, 'Operation failed. Please verify duplicates.'));
     } finally {
       setActionLoading(false);
     }
@@ -361,13 +434,14 @@ const Teachers = () => {
       const res = await deleteTeacher({ id, schoolId });
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
         setShowDeleteConfirm(null);
+        toast.success('Teacher deleted successfully!');
         fetchTeachers();
       } else {
-        alert(res?.message || 'Delete operation unsuccessful');
+        toast.error(res?.message || 'Delete operation unsuccessful');
       }
     } catch (err) {
       console.error('Error deleting teacher:', err);
-      alert(err.message || 'Failed to delete teacher record.');
+      toast.error(getApiErrorMessage(err, 'Failed to delete teacher record.'));
     } finally {
       setActionLoading(false);
     }
@@ -375,7 +449,12 @@ const Teachers = () => {
 
   const handleBulkResetPassword = async () => {
     if (selectedTeacherIds.length === 0) return;
-    if (!window.confirm(`Are you sure you want to reset passwords to date of birth (ddMMyyyy) for the ${selectedTeacherIds.length} selected teacher(s)?`)) return;
+    const ok = await confirm({
+      title: 'Reset Teacher Passwords',
+      message: `Are you sure you want to reset passwords to date of birth (ddMMyyyy) for the ${selectedTeacherIds.length} selected teacher(s)?`,
+      confirmText: 'Reset Passwords',
+    });
+    if (!ok) return;
 
     setActionLoading(true);
     try {
@@ -384,78 +463,21 @@ const Teachers = () => {
         teacherIds: selectedTeacherIds
       });
       if (res && (res.status === 'SUCCESS' || res.code === 200)) {
-        alert(res.message || `Successfully reset passwords for ${selectedTeacherIds.length} teacher(s).`);
+        toast.success(res.message || `Successfully reset passwords for ${selectedTeacherIds.length} teacher(s).`);
         setSelectedTeacherIds([]);
         fetchTeachers();
       } else {
-        alert(res?.message || 'Bulk password reset failed.');
+        toast.error(res?.message || 'Bulk password reset failed.');
       }
     } catch (err) {
       console.error('Error resetting passwords bulk:', err);
-      alert(err.message || 'Failed to complete bulk password reset.');
+      toast.error(getApiErrorMessage(err, 'Failed to complete bulk password reset.'));
     } finally {
       setActionLoading(false);
     }
   };
 
-  // --- Excel Upload Handlers ---
-  const openUploadModal = async () => {
-    setShowUploadModal(true);
-    setUploadResult(null);
-    setUploadFile(null);
-    setUploadForm({ standardId: '', divisionId: '' });
-    setUploadDivisions([]);
-    try {
-      const res = await getAllStandards(schoolId, academicYearId);
-      if (res.data) setUploadStandards(Array.isArray(res.data) ? res.data : []);
-    } catch (err) { console.error('Error loading standards for Excel upload:', err); }
-  };
-
-  const handleUploadStandardChange = async (e) => {
-    const stdId = e.target.value;
-    setUploadForm(p => ({ ...p, standardId: stdId, divisionId: '' }));
-    if (!stdId) { setUploadDivisions([]); return; }
-    try {
-      const res = await getAllDivisionsByStandardId({ schoolId, standardId: Number(stdId), academicYearId });
-      if (res.data) setUploadDivisions(Array.isArray(res.data) ? res.data : []);
-    } catch (err) { console.error('Error loading divisions for Excel upload:', err); setUploadDivisions([]); }
-  };
-
-  const handleDownloadTemplate = async () => {
-    try {
-      const res = await downloadExcelTemplate('teacher');
-      const blob = res.data || res;
-      const url = window.URL.createObjectURL(new Blob([blob]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'teacher_template.xlsx';
-      link.click();
-      window.URL.revokeObjectURL(url);
-    } catch (err) { console.error('Error downloading template:', err); }
-  };
-
-  const handleExcelUpload = async () => {
-    if (!uploadFile) return;
-    setUploading(true);
-    setUploadResult(null);
-    try {
-      const fd = new FormData();
-      fd.append('file', uploadFile);
-      fd.append('schoolId', schoolId);
-      fd.append('academicYearId', academicYearId);
-      if (uploadForm.standardId) {
-        fd.append('standardId', uploadForm.standardId);
-      }
-      if (uploadForm.divisionId) {
-        fd.append('divisionId', uploadForm.divisionId);
-      }
-      const res = await uploadExcel('teacher', fd);
-      setUploadResult(res.data || res);
-    } catch (err) {
-      console.error('Error uploading Excel file:', err);
-      setUploadResult({ error: err.message || 'Excel upload session terminated abnormally' });
-    } finally { setUploading(false); }
-  };
+  const openUploadModal = () => setShowUploadModal(true);
 
   return (
     <div className="teachers-page space-y-8">
@@ -497,8 +519,8 @@ const Teachers = () => {
           <button
             className={`px-6 py-4 text-sm font-bold transition ${
               activeTab === 'list'
-                ? 'border-b-2 border-indigo-600 text-indigo-600'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'border-b-2 border-[#FFC629] text-[#FFC629]'
+                : 'text-neutral-400 hover:text-white'
             }`}
             onClick={() => setActiveTab('list')}
           >
@@ -507,8 +529,8 @@ const Teachers = () => {
           <button
             className={`px-6 py-4 text-sm font-bold transition ${
               activeTab === 'salary'
-                ? 'border-b-2 border-indigo-600 text-indigo-600'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'border-b-2 border-[#FFC629] text-[#FFC629]'
+                : 'text-neutral-400 hover:text-white'
             }`}
             onClick={() => setActiveTab('salary')}
           >
@@ -531,7 +553,7 @@ const Teachers = () => {
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
-                  <span className="inline-flex items-center rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700">
+                  <span className="inline-flex items-center rounded-full border border-[#FFC629]/30 bg-[#FFC629]/15 px-3.5 py-1.5 text-xs font-bold text-[#FFC629]">
                     {filteredTeachers.length} teacher{filteredTeachers.length !== 1 ? 's' : ''}
                   </span>
                 </div>
@@ -593,82 +615,39 @@ const Teachers = () => {
                             top: '100%',
                             left: '50%',
                             transform: 'translateX(-50%)',
-                            background: 'white',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '8px',
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                            background: '#181818',
+                            border: '1px solid #303030',
+                            borderRadius: '10px',
+                            boxShadow: '0 8px 24px rgba(0,0,0,0.65)',
                             padding: '4px 0',
                             zIndex: 1000,
-                            minWidth: '110px',
+                            minWidth: '120px',
                             textAlign: 'left',
                             marginTop: '4px'
                           }}>
-                            <button
-                              onClick={() => {
-                                setStatusFilter('All');
-                                setStatusDropdownOpen(false);
-                              }}
-                              style={{
-                                display: 'block',
-                                width: '100%',
-                                padding: '8px 12px',
-                                background: statusFilter === 'All' ? '#f1f5f9' : 'none',
-                                border: 'none',
-                                textAlign: 'left',
-                                fontSize: '0.8rem',
-                                color: '#374151',
-                                cursor: 'pointer',
-                                fontWeight: statusFilter === 'All' ? 700 : 600
-                              }}
-                              onMouseEnter={e => e.target.style.background = '#f1f5f9'}
-                              onMouseLeave={e => e.target.style.background = statusFilter === 'All' ? '#f1f5f9' : 'none'}
-                            >
-                              All
-                            </button>
-                            <button
-                              onClick={() => {
-                                setStatusFilter('Active');
-                                setStatusDropdownOpen(false);
-                              }}
-                              style={{
-                                display: 'block',
-                                width: '100%',
-                                padding: '8px 12px',
-                                background: statusFilter === 'Active' ? '#f1f5f9' : 'none',
-                                border: 'none',
-                                textAlign: 'left',
-                                fontSize: '0.8rem',
-                                color: '#374151',
-                                cursor: 'pointer',
-                                fontWeight: statusFilter === 'Active' ? 700 : 600
-                              }}
-                              onMouseEnter={e => e.target.style.background = '#f1f5f9'}
-                              onMouseLeave={e => e.target.style.background = statusFilter === 'Active' ? '#f1f5f9' : 'none'}
-                            >
-                              Active
-                            </button>
-                            <button
-                              onClick={() => {
-                                setStatusFilter('Inactive');
-                                setStatusDropdownOpen(false);
-                              }}
-                              style={{
-                                display: 'block',
-                                width: '100%',
-                                padding: '8px 12px',
-                                background: statusFilter === 'Inactive' ? '#f1f5f9' : 'none',
-                                border: 'none',
-                                textAlign: 'left',
-                                fontSize: '0.8rem',
-                                color: '#374151',
-                                cursor: 'pointer',
-                                fontWeight: statusFilter === 'Inactive' ? 700 : 600
-                              }}
-                              onMouseEnter={e => e.target.style.background = '#f1f5f9'}
-                              onMouseLeave={e => e.target.style.background = statusFilter === 'Inactive' ? '#f1f5f9' : 'none'}
-                            >
-                              Inactive
-                            </button>
+                            {['All', 'Active', 'Inactive'].map((opt) => (
+                              <button
+                                key={opt}
+                                onClick={() => {
+                                  setStatusFilter(opt);
+                                  setStatusDropdownOpen(false);
+                                }}
+                                style={{
+                                  display: 'block',
+                                  width: '100%',
+                                  padding: '8px 12px',
+                                  background: statusFilter === opt ? 'rgba(255, 198, 41, 0.14)' : 'transparent',
+                                  border: 'none',
+                                  textAlign: 'left',
+                                  fontSize: '0.8rem',
+                                  color: statusFilter === opt ? '#FFC629' : '#E5E5E5',
+                                  cursor: 'pointer',
+                                  fontWeight: statusFilter === opt ? 700 : 600
+                                }}
+                              >
+                                {opt}
+                              </button>
+                            ))}
                           </div>
                         </>
                       )}
@@ -709,13 +688,13 @@ const Teachers = () => {
                             top: '100%',
                             left: '50%',
                             transform: 'translateX(-50%)',
-                            background: 'white',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '8px',
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                            background: '#181818',
+                            border: '1px solid #303030',
+                            borderRadius: '10px',
+                            boxShadow: '0 8px 24px rgba(0,0,0,0.65)',
                             padding: '4px 0',
                             zIndex: 1000,
-                            minWidth: '110px',
+                            minWidth: '125px',
                             textAlign: 'left',
                             marginTop: '4px'
                           }}>
@@ -728,16 +707,16 @@ const Teachers = () => {
                                 display: 'block',
                                 width: '100%',
                                 padding: '8px 12px',
-                                background: 'none',
+                                background: 'transparent',
                                 border: 'none',
                                 textAlign: 'left',
                                 fontSize: '0.8rem',
-                                color: '#374151',
+                                color: '#E5E5E5',
                                 cursor: 'pointer',
                                 fontWeight: 600
                               }}
-                              onMouseEnter={e => e.target.style.background = '#f1f5f9'}
-                              onMouseLeave={e => e.target.style.background = 'none'}
+                              onMouseEnter={e => e.target.style.background = 'rgba(255, 198, 41, 0.14)'}
+                              onMouseLeave={e => e.target.style.background = 'transparent'}
                             >
                               Select All
                             </button>
@@ -750,16 +729,16 @@ const Teachers = () => {
                                 display: 'block',
                                 width: '100%',
                                 padding: '8px 12px',
-                                background: 'none',
+                                background: 'transparent',
                                 border: 'none',
                                 textAlign: 'left',
                                 fontSize: '0.8rem',
-                                color: '#374151',
+                                color: '#E5E5E5',
                                 cursor: 'pointer',
                                 fontWeight: 600
                               }}
-                              onMouseEnter={e => e.target.style.background = '#f1f5f9'}
-                              onMouseLeave={e => e.target.style.background = 'none'}
+                              onMouseEnter={e => e.target.style.background = 'rgba(255, 198, 41, 0.14)'}
+                              onMouseLeave={e => e.target.style.background = 'transparent'}
                             >
                               Deselect All
                             </button>
@@ -777,14 +756,14 @@ const Teachers = () => {
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          width: '26px',
-                          height: '26px',
+                          width: '28px',
+                          height: '28px',
                           borderRadius: '8px',
-                          background: '#f1f5f9',
-                          color: '#64748b',
+                          background: '#1E1E1E',
+                          color: '#FFC629',
                           fontWeight: 700,
                           fontSize: '0.78rem',
-                          border: '1px solid #e2e8f0'
+                          border: '1px solid #303030'
                         }}>
                           {index + 1}
                         </span>
@@ -792,20 +771,20 @@ const Teachers = () => {
                       <td style={{ textAlign: 'left', minWidth: '200px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                           <img 
-                            src={`https://ui-avatars.com/api/?name=${encodeURIComponent(teacher.teacherName)}&background=0d9488&color=fff&bold=true`} 
+                            src={`https://ui-avatars.com/api/?name=${encodeURIComponent(teacher.teacherName)}&background=FFC629&color=090909&bold=true`} 
                             alt="" 
-                            style={{ width: '40px', height: '40px', borderRadius: '50%', flexShrink: 0, boxShadow: '0 2px 8px rgba(13,148,136,0.25)', border: '2px solid #ccfbf1', objectFit: 'cover' }} 
+                            style={{ width: '40px', height: '40px', borderRadius: '50%', flexShrink: 0, boxShadow: '0 2px 8px rgba(255,198,41,0.2)', border: '2px solid rgba(255,198,41,0.4)', objectFit: 'cover' }} 
                           />
                           <div>
                             <div 
-                              style={{ fontWeight: 700, color: '#1e1b4b', fontSize: '0.92rem', cursor: 'pointer', lineHeight: 1.3 }}
+                              style={{ fontWeight: 700, color: '#FFFFFF', fontSize: '0.92rem', cursor: 'pointer', lineHeight: 1.3 }}
                               onClick={() => setViewingProfile(teacher)}
                               title="Click to view full profile"
                             >
                               {teacher.teacherName}
                             </div>
-                            <div style={{ fontSize: '0.72rem', color: '#9ca3af', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <span style={{ background: teacher.gender === 'FEMALE' ? '#fce7f3' : teacher.gender === 'MALE' ? '#dbeafe' : '#f3f4f6', color: teacher.gender === 'FEMALE' ? '#be185d' : teacher.gender === 'MALE' ? '#1d4ed8' : '#6b7280', padding: '1px 7px', borderRadius: '20px', fontWeight: 600, fontSize: '0.68rem', textTransform: 'capitalize' }}>
+                            <div style={{ fontSize: '0.72rem', color: '#A0A0A0', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <span style={{ background: teacher.gender === 'FEMALE' ? 'rgba(236,72,153,0.18)' : teacher.gender === 'MALE' ? 'rgba(59,130,246,0.18)' : 'rgba(255,255,255,0.08)', color: teacher.gender === 'FEMALE' ? '#f472b6' : teacher.gender === 'MALE' ? '#93c5fd' : '#A0A0A0', padding: '1px 8px', borderRadius: '20px', fontWeight: 600, fontSize: '0.68rem', textTransform: 'capitalize' }}>
                                 {teacher.gender ? teacher.gender.toLowerCase() : 'Not Specified'}
                               </span>
                             </div>
@@ -813,33 +792,33 @@ const Teachers = () => {
                         </div>
                       </td>
                       <td style={{ textAlign: 'left', minWidth: '180px' }}>
-                        <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#374151', marginBottom: '3px' }}>
+                        <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#FFFFFF', marginBottom: '3px' }}>
                           {teacher.mobileNumber}
                         </div>
-                        <div style={{ fontSize: '0.78rem', color: '#6b7280' }}>
+                        <div style={{ fontSize: '0.78rem', color: '#F5E6BE' }}>
                           {teacher.emailId}
                         </div>
                       </td>
                       <td style={{ textAlign: 'left', minWidth: '150px' }}>
                         <div style={{ display: 'inline-flex', flexDirection: 'column', gap: '4px' }}>
-                          <span className="badge badge-info" style={{ fontWeight: 700, fontSize: '0.7rem', width: 'fit-content', background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '8px' }}>
+                          <span style={{ fontWeight: 700, fontSize: '0.7rem', width: 'fit-content', background: 'rgba(255,198,41,0.15)', color: '#FFC629', border: '1px solid rgba(255,198,41,0.3)', padding: '2px 8px', borderRadius: '8px' }}>
                             {teacher.salaryType || 'FIXED'}
                           </span>
-                          <span style={{ fontWeight: 700, color: '#0d9488', fontSize: '0.88rem' }}>
+                          <span style={{ fontWeight: 700, color: '#34d399', fontSize: '0.88rem' }}>
                             ₹{Number(teacher.monthlySalary || 0).toLocaleString()} / mo
                           </span>
                         </div>
                       </td>
                       <td style={{ textAlign: 'left', minWidth: '130px' }}>
                         {teacher.standardName ? (
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#f0fdfa', border: '1px solid #ccfbf1', padding: '4px 10px', borderRadius: '8px' }}>
-                            <BiBuildings style={{ color: '#0d9488', fontSize: '0.95rem' }} />
-                            <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0f766e' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255,198,41,0.1)', border: '1px solid rgba(255,198,41,0.28)', padding: '4px 10px', borderRadius: '8px' }}>
+                            <BiBuildings style={{ color: '#FFC629', fontSize: '0.95rem' }} />
+                            <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#F5E6BE' }}>
                               {teacher.standardName} {teacher.divisionName ? `(${teacher.divisionName})` : ''}
                             </span>
                           </div>
                         ) : (
-                          <span style={{ color: '#94a3b8', fontStyle: 'italic', fontSize: '0.8rem' }}>Unassigned</span>
+                          <span style={{ color: '#8E8E93', fontStyle: 'italic', fontSize: '0.8rem' }}>Unassigned</span>
                         )}
                       </td>
                       <td style={{ textAlign: 'center', minWidth: '100px' }}>
@@ -854,13 +833,14 @@ const Teachers = () => {
                                 status: nextStatus
                               });
                               if (res && (res.status === 'SUCCESS' || res.code === 200)) {
+                                toast.success(`Teacher marked ${nextStatus.toLowerCase()}.`);
                                 fetchTeachers();
                               } else {
-                                alert(res?.message || 'Failed to update teacher status.');
+                                toast.error(res?.message || 'Failed to update teacher status.');
                               }
                             } catch (err) {
                               console.error('Error toggling teacher status:', err);
-                              alert('Error occurred while updating status.');
+                              toast.error(getApiErrorMessage(err, 'Error occurred while updating status.'));
                             } finally {
                               setActionLoading(false);
                             }
@@ -977,12 +957,13 @@ const Teachers = () => {
                 
                 {/* 1. Core Profile Details */}
                 <h4 className="form-section-title"><BiUser /> Core Faculty Profile</h4>
-                <div className="grid grid-2 gap-1 mb-2">
-                  <div className="form-group">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                  <div className="form-group !mb-0">
                     <label>Full Name *</label>
-                    <input type="text" name="teacherName" className="form-control" placeholder="Enter full name" value={formData.teacherName} onChange={handleInputChange} required />
+                    <input type="text" name="teacherName" className="form-control" placeholder="Enter full name" value={formData.teacherName} onChange={handleInputChange} maxLength={100} required />
+                    {formErrors.teacherName && <p className="mt-1 text-xs font-medium text-red-400">{formErrors.teacherName}</p>}
                   </div>
-                  <div className="form-group">
+                  <div className="form-group !mb-0">
                     <label>Gender</label>
                     <select name="gender" className="form-control" value={formData.gender} onChange={handleInputChange}>
                       <option value="">Select Gender</option>
@@ -991,37 +972,41 @@ const Teachers = () => {
                       <option value="OTHER">Other</option>
                     </select>
                   </div>
-                  <div className="form-group">
+                  <div className="form-group !mb-0">
                     <label>Date of Birth</label>
-                    <input type="date" name="dateOfBirth" className="form-control" value={formData.dateOfBirth} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
+                    <input type="date" name="dateOfBirth" min="1900-01-01" max={new Date().toISOString().split('T')[0]} className="form-control" value={formData.dateOfBirth} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
+                    {formErrors.dateOfBirth && <p className="mt-1 text-xs font-medium text-red-400">{formErrors.dateOfBirth}</p>}
                   </div>
-                  <div className="form-group">
-                    <label>Aadhar Card Number</label>
-                    <input type="text" name="aadharCardNumber" className="form-control" placeholder="XXXX-XXXX-XXXX" value={formData.aadharCardNumber} onChange={handleInputChange} maxLength={14} />
+                  <div className="form-group !mb-0">
+                    <label>Aadhar Card Number (12 Digits)</label>
+                    <input type="text" inputMode="numeric" name="aadharCardNumber" className="form-control" placeholder="12-digit Aadhar number" value={formData.aadharCardNumber} onChange={handleInputChange} maxLength={12} />
+                    {formErrors.aadharCardNumber && <p className="mt-1 text-xs font-medium text-red-400">{formErrors.aadharCardNumber}</p>}
                   </div>
                 </div>
 
                 {/* 2. Contact Credentials */}
                 <h4 className="form-section-title"><BiIdCard /> Institutional Contacts</h4>
-                <div className="grid grid-2 gap-1 mb-2">
-                  <div className="form-group">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                  <div className="form-group !mb-0">
                     <label>Email Address *</label>
-                    <input type="email" name="emailId" className="form-control" placeholder="faculty@school.com" value={formData.emailId} onChange={handleInputChange} required />
+                    <input type="email" name="emailId" className="form-control" placeholder="faculty@school.com" value={formData.emailId} onChange={handleInputChange} maxLength={100} required />
+                    {formErrors.emailId && <p className="mt-1 text-xs font-medium text-red-400">{formErrors.emailId}</p>}
                   </div>
-                  <div className="form-group">
+                  <div className="form-group !mb-0">
                     <label>Mobile Number *</label>
-                    <input type="tel" name="mobileNumber" className="form-control" placeholder="10 digit number" value={formData.mobileNumber} onChange={handleInputChange} required maxLength={10} />
+                    <input type="tel" inputMode="numeric" name="mobileNumber" className="form-control" placeholder="10 digit number" value={formData.mobileNumber} onChange={handleInputChange} required maxLength={10} />
+                    {formErrors.mobileNumber && <p className="mt-1 text-xs font-medium text-red-400">{formErrors.mobileNumber}</p>}
                   </div>
-                  <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                  <div className="form-group !mb-0 sm:col-span-2">
                     <label>Residential Address</label>
-                    <input type="text" name="address" className="form-control" placeholder="Full residential details" value={formData.address} onChange={handleInputChange} />
+                    <input type="text" name="address" className="form-control" placeholder="Full residential details" value={formData.address} onChange={handleInputChange} maxLength={255} />
                   </div>
                 </div>
 
                 {/* 3. Class & Section Assignment */}
                 <h4 className="form-section-title"><BiBuildings /> Structural Placement</h4>
-                <div className="grid grid-2 gap-1 mb-2">
-                  <div className="form-group">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                  <div className="form-group !mb-0">
                     <label>Grade / Class Assignment</label>
                     <select name="standardId" className="form-control" value={formData.standardId} onChange={handleStandardChange}>
                       <option value="">-- No Class Assigned --</option>
@@ -1030,7 +1015,7 @@ const Teachers = () => {
                       ))}
                     </select>
                   </div>
-                  <div className="form-group">
+                  <div className="form-group !mb-0">
                     <label>Division / Section</label>
                     <select name="divisionId" className="form-control" value={formData.divisionId} onChange={handleInputChange} disabled={!formData.standardId}>
                       <option value="">-- Select Section --</option>
@@ -1043,8 +1028,8 @@ const Teachers = () => {
 
                 {/* 4. Financial Structure */}
                 <h4 className="form-section-title"><BiWallet /> Financial Setup</h4>
-                <div className="grid grid-2 gap-1 mb-2">
-                  <div className="form-group">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-2">
+                  <div className="form-group !mb-0">
                     <label>Salary Schedule</label>
                     <select name="salaryType" className="form-control" value={formData.salaryType} onChange={handleInputChange}>
                       <option value="FIXED">Fixed Monthly</option>
@@ -1052,23 +1037,24 @@ const Teachers = () => {
                       <option value="HOURLY">Hourly Billing</option>
                     </select>
                   </div>
-                  <div className="form-group">
+                  <div className="form-group !mb-0">
                     <label>Joining Date</label>
-                    <input type="date" name="joiningDate" className="form-control" value={formData.joiningDate} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
+                    <input type="date" name="joiningDate" min="1900-01-01" max="2099-12-31" className="form-control" value={formData.joiningDate} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
+                    {formErrors.joiningDate && <p className="mt-1 text-xs font-medium text-red-400">{formErrors.joiningDate}</p>}
                   </div>
-                  <div className="form-group">
+                  <div className="form-group !mb-0">
                     <label>Monthly Gross Salary (₹)</label>
-                    <input type="number" name="monthlySalary" className="form-control" placeholder="Gross Monthly Salary" value={formData.monthlySalary} onChange={handleInputChange} />
+                    <input type="number" min="0" name="monthlySalary" className="form-control" placeholder="Gross Monthly Salary" value={formData.monthlySalary} onChange={handleInputChange} />
                   </div>
-                  <div className="form-group">
+                  <div className="form-group !mb-0">
                     <label>Annual Package (₹)</label>
-                    <input type="number" name="annualSalary" className="form-control" placeholder="Annual CTC" value={formData.annualSalary} onChange={handleInputChange} />
+                    <input type="number" min="0" name="annualSalary" className="form-control" placeholder="Annual CTC" value={formData.annualSalary} onChange={handleInputChange} />
                   </div>
-                  <div className="form-group">
+                  <div className="form-group !mb-0">
                     <label>Paid In-Hand Salary (₹)</label>
-                    <input type="number" name="paidInHandSalary" className="form-control" placeholder="Net payout" value={formData.paidInHandSalary} onChange={handleInputChange} />
+                    <input type="number" min="0" name="paidInHandSalary" className="form-control" placeholder="Net payout" value={formData.paidInHandSalary} onChange={handleInputChange} />
                   </div>
-                  <div className="form-group">
+                  <div className="form-group !mb-0">
                     <label>Roster Status</label>
                     <select name="status" className="form-control" value={formData.status} onChange={handleInputChange}>
                       <option value="ACTIVE">Active Faculty</option>
@@ -1093,25 +1079,25 @@ const Teachers = () => {
       {/* ===== VIEW PROFILE MODAL ===== */}
       {viewingProfile && (
         <div className="modal-overlay">
-          <div className="modal-content card max-w-700 no-padding overflow-hidden" style={{ borderRadius: '24px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)' }}>
+          <div className="modal-content card max-w-700 no-padding overflow-hidden" style={{ borderRadius: '24px', border: '1px solid #2A2A2A', background: '#141414', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)' }}>
             {/* Header Hero Section */}
-            <div className="profile-hero" style={{ background: 'linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%)', padding: '2.5rem 2rem 2rem 2rem', position: 'relative' }}>
-              <div className="flex-between" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+            <div className="profile-hero" style={{ background: 'linear-gradient(135deg, #1C1917 0%, #291E0A 55%, #17140B 100%)', borderBottom: '1px solid rgba(255, 198, 41, 0.25)', padding: '2rem', position: 'relative' }}>
+              <div className="flex-between" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
                   <img 
-                    src={`https://ui-avatars.com/api/?name=${encodeURIComponent(viewingProfile.teacherName)}&size=128&background=fff&color=0d9488&bold=true`} 
+                    src={`https://ui-avatars.com/api/?name=${encodeURIComponent(viewingProfile.teacherName)}&size=128&background=FFC629&color=090909&bold=true`} 
                     alt="" 
-                    style={{ width: '90px', height: '90px', borderRadius: '24px', border: '4px solid rgba(255,255,255,0.4)', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', objectFit: 'cover' }} 
+                    style={{ width: '80px', height: '80px', borderRadius: '20px', border: '3px solid rgba(255,198,41,0.5)', boxShadow: '0 10px 20px rgba(0,0,0,0.4)', objectFit: 'cover' }} 
                   />
                   <div>
-                    <h2 className="mb-0 text-white" style={{ fontWeight: 800, fontSize: '1.8rem', letterSpacing: '-0.02em', margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.1)', color: 'white' }}>
+                    <h2 className="mb-0" style={{ fontWeight: 800, fontSize: '1.6rem', letterSpacing: '-0.02em', margin: 0, color: '#FFC629' }}>
                       {viewingProfile.teacherName}
                     </h2>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-                      <span style={{ background: 'white', color: '#0d9488', padding: '3px 10px', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px', flexWrap: 'wrap' }}>
+                      <span style={{ background: 'rgba(255,198,41,0.18)', color: '#FFC629', border: '1px solid rgba(255,198,41,0.35)', padding: '3px 10px', borderRadius: '12px', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase' }}>
                         Faculty Member
                       </span>
-                      <span style={{ background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(4px)', color: 'white', padding: '3px 10px', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
+                      <span style={{ background: 'rgba(255,255,255,0.08)', color: '#F5E6BE', padding: '3px 10px', borderRadius: '12px', fontSize: '0.72rem', fontWeight: 600 }}>
                         ID: #{viewingProfile.id}
                       </span>
                     </div>
@@ -1120,9 +1106,7 @@ const Teachers = () => {
                 <button 
                   className="btn-icon" 
                   onClick={() => setViewingProfile(null)} 
-                  style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', border: 'none', cursor: 'pointer', transition: '0.2s', fontSize: '1.2rem' }}
-                  onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.25)'}
-                  onMouseLeave={e => e.currentTarget.style.background='rgba(255,255,255,0.15)'}
+                  style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255,198,41,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFC629', border: '1px solid rgba(255,198,41,0.3)', cursor: 'pointer', fontSize: '1.2rem' }}
                 >
                   <BiX />
                 </button>
@@ -1130,93 +1114,93 @@ const Teachers = () => {
             </div>
 
             {/* Modal Body */}
-            <div className="modal-body-scroll" style={{ padding: '2rem', maxHeight: '55vh', overflowY: 'auto', background: '#f8fafc', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+            <div className="modal-body-scroll grid grid-cols-1 sm:grid-cols-2 gap-4" style={{ padding: '1.5rem', maxHeight: '55vh', overflowY: 'auto', background: '#101010' }}>
               
               {/* Group 1: Personal Particulars */}
-              <div style={{ background: 'white', padding: '1.5rem', borderRadius: '16px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-                <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 700, color: '#1e1b4b', borderBottom: '1.5px solid #f1f5f9', paddingBottom: '0.75rem', margin: '0 0 1rem 0' }}>
-                  <BiUser style={{ color: '#0d9488', fontSize: '1.2rem' }} /> Personal Details
+              <div style={{ background: '#181818', border: '1px solid #262626', padding: '1.25rem', borderRadius: '16px' }}>
+                <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem', fontWeight: 700, color: '#FFC629', borderBottom: '1px solid #262626', paddingBottom: '0.65rem', margin: '0 0 1rem 0' }}>
+                  <BiUser style={{ color: '#FFC629', fontSize: '1.15rem' }} /> Personal Details
                 </h4>
-                <div style={{ display: 'grid', gap: '0.85rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: '4px' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>Gender</span>
-                    <span style={{ color: '#0f172a', fontSize: '0.85rem', fontWeight: 600, textTransform: 'capitalize' }}>{viewingProfile.gender ? String(viewingProfile.gender).toLowerCase() : 'Not Specified'}</span>
+                <div style={{ display: 'grid', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #222222', paddingBottom: '6px' }}>
+                    <span style={{ color: '#A0A0A0', fontSize: '0.82rem', fontWeight: 500 }}>Gender</span>
+                    <span style={{ color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600, textTransform: 'capitalize' }}>{viewingProfile.gender ? String(viewingProfile.gender).toLowerCase() : 'Not Specified'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: '4px' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>Date of Birth</span>
-                    <span style={{ color: '#0f172a', fontSize: '0.85rem', fontWeight: 600 }}>{viewingProfile.dateOfBirth ? new Date(viewingProfile.dateOfBirth).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Not Registered'}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #222222', paddingBottom: '6px' }}>
+                    <span style={{ color: '#A0A0A0', fontSize: '0.82rem', fontWeight: 500 }}>Date of Birth</span>
+                    <span style={{ color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600 }}>{viewingProfile.dateOfBirth ? new Date(viewingProfile.dateOfBirth).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Not Registered'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: '4px' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>Email Address</span>
-                    <span style={{ color: '#0f172a', fontSize: '0.85rem', fontWeight: 600, maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={viewingProfile.emailId}>{viewingProfile.emailId || 'Not Provided'}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #222222', paddingBottom: '6px' }}>
+                    <span style={{ color: '#A0A0A0', fontSize: '0.82rem', fontWeight: 500 }}>Email Address</span>
+                    <span style={{ color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600, maxWidth: '170px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={viewingProfile.emailId}>{viewingProfile.emailId || 'Not Provided'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: '4px' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>Mobile Number</span>
-                    <span style={{ color: '#0f172a', fontSize: '0.85rem', fontWeight: 600 }}>{viewingProfile.mobileNumber || 'Not Provided'}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #222222', paddingBottom: '6px' }}>
+                    <span style={{ color: '#A0A0A0', fontSize: '0.82rem', fontWeight: 500 }}>Mobile Number</span>
+                    <span style={{ color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600 }}>{viewingProfile.mobileNumber || 'Not Provided'}</span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>Residential Address</span>
-                    <span style={{ color: '#0f172a', fontSize: '0.85rem', fontWeight: 600, lineHeight: '1.4' }}>{viewingProfile.address || 'Not Registered'}</span>
+                    <span style={{ color: '#A0A0A0', fontSize: '0.82rem', fontWeight: 500 }}>Residential Address</span>
+                    <span style={{ color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600, lineHeight: '1.4' }}>{viewingProfile.address || 'Not Registered'}</span>
                   </div>
                 </div>
               </div>
 
               {/* Group 2: Employment Setup */}
-              <div style={{ background: 'white', padding: '1.5rem', borderRadius: '16px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-                <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 700, color: '#1e1b4b', borderBottom: '1.5px solid #f1f5f9', paddingBottom: '0.75rem', margin: '0 0 1rem 0' }}>
-                  <BiBuildings style={{ color: '#0ea5e9', fontSize: '1.2rem' }} /> Employment Setup
+              <div style={{ background: '#181818', border: '1px solid #262626', padding: '1.25rem', borderRadius: '16px' }}>
+                <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem', fontWeight: 700, color: '#FFC629', borderBottom: '1px solid #262626', paddingBottom: '0.65rem', margin: '0 0 1rem 0' }}>
+                  <BiBuildings style={{ color: '#FFC629', fontSize: '1.15rem' }} /> Employment Setup
                 </h4>
-                <div style={{ display: 'grid', gap: '0.85rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: '4px' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>Roster Status</span>
+                <div style={{ display: 'grid', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #222222', paddingBottom: '6px' }}>
+                    <span style={{ color: '#A0A0A0', fontSize: '0.82rem', fontWeight: 500 }}>Roster Status</span>
                     <span className={`status-badge ${String(viewingProfile.status).toLowerCase() === 'active' ? 'active' : 'inactive'}`} style={{ margin: 0, padding: '2px 8px', fontSize: '0.7rem' }}>
                       {viewingProfile.status || 'ACTIVE'}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: '4px' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>Placement Class</span>
-                    <span style={{ color: '#0f172a', fontSize: '0.85rem', fontWeight: 600 }}>{viewingProfile.standardName ? `${viewingProfile.standardName} ${viewingProfile.divisionName ? `(${viewingProfile.divisionName})` : ''}` : 'Unassigned'}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #222222', paddingBottom: '6px' }}>
+                    <span style={{ color: '#A0A0A0', fontSize: '0.82rem', fontWeight: 500 }}>Placement Class</span>
+                    <span style={{ color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600 }}>{viewingProfile.standardName ? `${viewingProfile.standardName} ${viewingProfile.divisionName ? `(${viewingProfile.divisionName})` : ''}` : 'Unassigned'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: '4px' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>Grade/Salary Type</span>
-                    <span style={{ color: '#0f172a', fontSize: '0.85rem', fontWeight: 600 }}>{viewingProfile.salaryType || 'FIXED'}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #222222', paddingBottom: '6px' }}>
+                    <span style={{ color: '#A0A0A0', fontSize: '0.82rem', fontWeight: 500 }}>Grade/Salary Type</span>
+                    <span style={{ color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600 }}>{viewingProfile.salaryType || 'FIXED'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f8fafc', paddingBottom: '4px' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>Joining Date</span>
-                    <span style={{ color: '#0f172a', fontSize: '0.85rem', fontWeight: 600 }}>{viewingProfile.joiningDate ? new Date(viewingProfile.joiningDate).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Not Provided'}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #222222', paddingBottom: '6px' }}>
+                    <span style={{ color: '#A0A0A0', fontSize: '0.82rem', fontWeight: 500 }}>Joining Date</span>
+                    <span style={{ color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600 }}>{viewingProfile.joiningDate ? new Date(viewingProfile.joiningDate).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Not Provided'}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>Aadhar Ref</span>
-                    <span style={{ color: '#0f172a', fontSize: '0.85rem', fontWeight: 600 }}>{viewingProfile.aadharCardNumber || 'Not Provided'}</span>
+                    <span style={{ color: '#A0A0A0', fontSize: '0.82rem', fontWeight: 500 }}>Aadhar Ref</span>
+                    <span style={{ color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 600 }}>{viewingProfile.aadharCardNumber || 'Not Provided'}</span>
                   </div>
                 </div>
               </div>
 
               {/* Group 3: Financial Compensation (Full Width) */}
-              <div style={{ background: 'white', padding: '1.5rem', borderRadius: '16px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)', gridColumn: 'span 2' }}>
-                <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 700, color: '#1e1b4b', borderBottom: '1.5px solid #f1f5f9', paddingBottom: '0.75rem', margin: '0 0 1rem 0' }}>
-                  <BiWallet style={{ color: '#10b981', fontSize: '1.2rem' }} /> Compensation & Salary Details
+              <div className="sm:col-span-2" style={{ background: '#181818', border: '1px solid #262626', padding: '1.25rem', borderRadius: '16px' }}>
+                <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem', fontWeight: 700, color: '#FFC629', borderBottom: '1px solid #262626', paddingBottom: '0.65rem', margin: '0 0 1rem 0' }}>
+                  <BiWallet style={{ color: '#34d399', fontSize: '1.15rem' }} /> Compensation & Salary Details
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
-                  <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', textAlign: 'center' }}>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>MONTHLY GROSS SALARY</div>
-                    <div style={{ fontSize: '1.2rem', color: '#0f172a', fontWeight: 700, marginTop: '4px' }}>₹{Number(viewingProfile.monthlySalary || 0).toLocaleString()}</div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div style={{ background: '#121212', border: '1px solid #262626', padding: '1rem', borderRadius: '12px', textAlign: 'center' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#A0A0A0', fontWeight: 600 }}>MONTHLY GROSS SALARY</div>
+                    <div style={{ fontSize: '1.15rem', color: '#FFFFFF', fontWeight: 700, marginTop: '4px' }}>₹{Number(viewingProfile.monthlySalary || 0).toLocaleString()}</div>
                   </div>
-                  <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', textAlign: 'center' }}>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>ANNUAL COST TO COMPANY</div>
-                    <div style={{ fontSize: '1.2rem', color: '#0f172a', fontWeight: 700, marginTop: '4px' }}>₹{Number(viewingProfile.annualSalary || 0).toLocaleString()}</div>
+                  <div style={{ background: '#121212', border: '1px solid #262626', padding: '1rem', borderRadius: '12px', textAlign: 'center' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#A0A0A0', fontWeight: 600 }}>ANNUAL COST TO COMPANY</div>
+                    <div style={{ fontSize: '1.15rem', color: '#FFFFFF', fontWeight: 700, marginTop: '4px' }}>₹{Number(viewingProfile.annualSalary || 0).toLocaleString()}</div>
                   </div>
-                  <div style={{ background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)', padding: '1rem', borderRadius: '12px', textAlign: 'center', boxShadow: 'inset 0 0 0 1px #bbf7d0' }}>
-                    <div style={{ fontSize: '0.75rem', color: '#14532d', fontWeight: 600 }}>NET TAKE HOME</div>
-                    <div style={{ fontSize: '1.25rem', color: '#16a34a', fontWeight: 800, marginTop: '2px' }}>₹{Number(viewingProfile.paidInHandSalary || viewingProfile.monthlySalary || 0).toLocaleString()}</div>
+                  <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)', padding: '1rem', borderRadius: '12px', textAlign: 'center' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#6ee7b7', fontWeight: 600 }}>NET TAKE HOME</div>
+                    <div style={{ fontSize: '1.2rem', color: '#34d399', fontWeight: 800, marginTop: '2px' }}>₹{Number(viewingProfile.paidInHandSalary || viewingProfile.monthlySalary || 0).toLocaleString()}</div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-light padding-1 flex-end gap-1 border-top" style={{ padding: '1.25rem 2rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', background: '#f8fafc' }}>
+            <div className="padding-1 flex-end gap-1 border-top" style={{ padding: '1rem 1.5rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', background: '#141414', borderTop: '1px solid #262626' }}>
               <button className="btn btn-outline" onClick={() => setViewingProfile(null)} style={{ borderRadius: '12px', padding: '0.6rem 1.5rem', fontWeight: 600 }}>Close Profile</button>
-              <button className="btn btn-primary" onClick={() => { setViewingProfile(null); handleEdit(viewingProfile); }} style={{ borderRadius: '12px', padding: '0.6rem 1.5rem', fontWeight: 600, background: '#0d9488', borderColor: '#0d9488' }}>Edit Credentials</button>
+              <button className="btn btn-primary" onClick={() => { setViewingProfile(null); handleEdit(viewingProfile); }} style={{ borderRadius: '12px', padding: '0.6rem 1.5rem', fontWeight: 700 }}>Edit Credentials</button>
             </div>
           </div>
         </div>
@@ -1242,74 +1226,15 @@ const Teachers = () => {
       )}
 
       {/* ===== EXCEL UPLOAD MODAL ===== */}
-      {showUploadModal && (
-        <div className="modal-overlay" style={{ zIndex: 1050 }}>
-          <div className="modal-content card" style={{ maxWidth: '520px', width: '100%', padding: '2rem' }}>
-            <div className="flex-between border-bottom pb-05" style={{ marginBottom: '1.5rem' }}>
-              <h2><BiSpreadsheet style={{ marginRight: '0.5rem', verticalAlign: 'middle', color: 'var(--primary)' }} />Bulk Import Roster</h2>
-              <button className="btn-icon" onClick={() => setShowUploadModal(false)}><BiX style={{ fontSize: '1.2rem' }} /></button>
-            </div>
-
-            <div style={{ display: 'grid', gap: '1rem' }}>
-              <button className="btn btn-outline flex-center gap-1 w-100" onClick={handleDownloadTemplate} style={{ justifyContent: 'center' }}>
-                <BiDownload /> Download Template (.xlsx)
-              </button>
-
-              <div className="form-group">
-                <label style={{ fontWeight: 600, fontSize: '0.85rem' }}>Standard / Class Placement (Optional)</label>
-                <select className="form-control" value={uploadForm.standardId} onChange={handleUploadStandardChange}>
-                  <option value="">Select Standard</option>
-                  {uploadStandards.map(s => <option key={s.id || s.standardId} value={s.id || s.standardId}>{s.standard || s.standardName || s.name}</option>)}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label style={{ fontWeight: 600, fontSize: '0.85rem' }}>Division / Section (Optional)</label>
-                <select className="form-control" value={uploadForm.divisionId} onChange={e => setUploadForm(p => ({ ...p, divisionId: e.target.value }))} disabled={!uploadForm.standardId}>
-                  <option value="">Select Division</option>
-                  {uploadDivisions.map(d => <option key={d.id || d.divisionId} value={d.id || d.divisionId}>{d.divisionName || d.name}</option>)}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label style={{ fontWeight: 600, fontSize: '0.85rem' }}>Roster Spreadsheet</label>
-                <div style={{ border: '2px dashed #cbd5e1', borderRadius: '12px', padding: '1.5rem', textAlign: 'center', cursor: 'pointer', background: '#f8fafc' }} onClick={() => uploadFileRef.current?.click()}>
-                  <input type="file" ref={uploadFileRef} accept=".xlsx,.xls" style={{ display: 'none'}} onChange={e => setUploadFile(e.target.files[0])} />
-                  {uploadFile ? (
-                    <p style={{ margin: 0, fontWeight: 700, color: 'var(--primary)' }}>{uploadFile.name}</p>
-                  ) : (
-                    <p style={{ margin: 0, color: '#64748b' }}>Click to select standard .xlsx template</p>
-                  )}
-                </div>
-              </div>
-
-              {uploadResult && !uploadResult.error && (
-                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '1rem' }}>
-                  <p style={{ margin: '0 0 0.5rem', fontWeight: 700, color: '#16a34a' }}>Upload Session Completed</p>
-                  <p style={{ margin: 0, fontSize: '0.85rem' }}>Total: {uploadResult.totalRows} | Successfully Onboarded: {uploadResult.successCount} | Failed: {uploadResult.failedCount || 0}</p>
-                  {uploadResult.failedRows && uploadResult.failedRows.length > 0 && (
-                    <div style={{ marginTop: '0.5rem', maxHeight: '120px', overflowY: 'auto' }}>
-                      {uploadResult.failedRows.map((f, i) => (
-                        <p key={i} style={{ margin: '0.25rem 0', fontSize: '0.8rem', color: '#dc2626' }}>Row {f.row}: {f.error}</p>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-              {uploadResult && uploadResult.error && (
-                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '1rem', color: '#dc2626', fontSize: '0.85rem' }}>{uploadResult.error}</div>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
-                <button className="btn btn-outline" onClick={() => setShowUploadModal(false)}>Close</button>
-                <button className="btn btn-primary flex-center gap-1" onClick={handleExcelUpload} disabled={uploading || !uploadFile}>
-                  {uploading ? <><BiLoader className="excel-spinner" /> Processing...</> : <><BiUpload /> Upload Excel</>}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <ExcelBulkUploadModal
+        isOpen={showUploadModal}
+        onClose={() => setShowUploadModal(false)}
+        entityType="teacher"
+        schoolId={schoolId}
+        academicYearId={academicYearId}
+        requireClassSection={false}
+        onImportComplete={fetchTeachers}
+      />
 
       {/*
         FIX: Saari helper classes ab `.teachers-page` ke andar scoped hain.
@@ -1318,14 +1243,14 @@ const Teachers = () => {
       */}
       <style>{`
         .teachers-page { animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
-        .teachers-page .tab-btn { color: #64748b; border-bottom: 2px solid transparent; cursor: pointer; transition: 0.3s; background: none; border: none; }
-        .teachers-page .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background-color: rgba(79, 70, 229, 0.04); }
+        .teachers-page .tab-btn { color: #A0A0A0; border-bottom: 2px solid transparent; cursor: pointer; transition: 0.3s; background: none; border: none; }
+        .teachers-page .tab-btn.active { color: #FFC629; border-bottom-color: #FFC629; background-color: rgba(255, 198, 41, 0.08); }
         
-        .teachers-page .badge-info { background: #e0f2fe; color: #0369a1; padding: 0.2rem 0.6rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 700; }
+        .teachers-page .badge-info { background: rgba(255, 198, 41, 0.14); color: #FFC629; border: 1px solid rgba(255, 198, 41, 0.3); padding: 0.2rem 0.6rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 700; }
 
         .teachers-page .status-badge { padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 700; display: inline-block; text-align: center; }
-        .teachers-page .status-badge.active { background: #dcfce7; color: #15803d; }
-        .teachers-page .status-badge.inactive { background: #fee2e2; color: #b91c1c; }
+        .teachers-page .status-badge.active { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+        .teachers-page .status-badge.inactive { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
         
         .teachers-page .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1000; animation: fadeIn 0.3s ease; }
         .teachers-page .max-w-700 { width: 100%; max-width: 700px; }
@@ -1348,8 +1273,8 @@ const Teachers = () => {
         .teachers-page .bg-light { background: #f8fafc; }
         .teachers-page .text-white { color: white; }
         .teachers-page .mb-0 { margin-bottom: 0; }
-        .teachers-page .border-bottom { border-bottom: 1px solid #e2e8f0; }
-        .teachers-page .border-top { border-top: 1px solid #e2e8f0; }
+        .teachers-page .border-bottom { border-bottom: 1px solid #262626; }
+        .teachers-page .border-top { border-top: 1px solid #262626; }
         .teachers-page .pt-1 { padding-top: 1rem; }
         .teachers-page .py-3 { padding-top: 3rem; padding-bottom: 3rem; }
         
@@ -1365,8 +1290,8 @@ const Teachers = () => {
           padding-bottom: 0.25rem;
         }
 
-        .teachers-page .btn-outline { background: white; border: 1px solid #cbd5e1; color: #334155; padding: 0.65rem 1.3rem; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.2s; }
-        .teachers-page .btn-outline:hover { background: #f1f5f9; border-color: #94a3b8; }
+        .teachers-page .btn-outline { background: #1A1A1A; border: 1px solid #383838; color: #F5E6BE; padding: 0.65rem 1.3rem; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .teachers-page .btn-outline:hover { background: #242424; border-color: #FFC629; color: #FFC629; }
         
         .teachers-page .info-group p { margin-bottom: 0.75rem; font-size: 0.9rem; color: #334155; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.25rem; }
         .teachers-page .info-group p strong { color: #0f172a; font-weight: 600; display: inline-block; width: 140px; }

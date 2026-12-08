@@ -2,8 +2,11 @@ import React, { useState, useEffect } from "react";
 import { BiCalendarCheck, BiCalendar, BiCheckCircle, BiXCircle, BiUser, BiTime } from "react-icons/bi";
 import { applyTeacherLeave, getTeacherLeaves, getClassStudentLeaves, approveStudentLeave, rejectStudentLeave } from "../../api/api";
 import { getAuthValue } from "../../utils/auth";
+import { useToast } from "../../context/ToastContext";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function TeacherLeave() {
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("my-leaves"); // "my-leaves" or "student-leaves"
   const [formData, setFormData] = useState({
     leaveType: "",
@@ -119,15 +122,15 @@ export default function TeacherLeave() {
     e.preventDefault();
 
     if (!formData.leaveType) {
-      alert("Please select a leave type.");
+      toast.warning("Please select a leave type.");
       return;
     }
     if (!formData.fromDate || !formData.toDate) {
-      alert("Please select both from and to dates.");
+      toast.warning("Please select both from and to dates.");
       return;
     }
     if (!formData.reason.trim()) {
-      alert("Please provide a reason for the leave.");
+      toast.warning("Please provide a reason for the leave.");
       return;
     }
 
@@ -143,7 +146,7 @@ export default function TeacherLeave() {
         academicYearId
       });
       
-      alert("Leave applied successfully");
+      toast.success("Leave applied successfully");
       
       setFormData({
         leaveType: "",
@@ -155,7 +158,7 @@ export default function TeacherLeave() {
 
       fetchLeaves();
     } catch (err) {
-      alert(err.message || err || "Failed to apply leave");
+      toast.error(getApiErrorMessage(err, "Failed to apply leave"));
     }
   };
 
@@ -171,7 +174,7 @@ export default function TeacherLeave() {
   const submitStudentLeaveAction = async () => {
     const { leaveId, actionType, remark } = remarkModal;
     if (actionType === "REJECT" && !remark.trim()) {
-      alert("Please provide a rejection remark.");
+      toast.warning("Please provide a rejection remark.");
       return;
     }
     try {
@@ -186,14 +189,14 @@ export default function TeacherLeave() {
         reviewedBy: "Class Teacher: " + teacherName
       });
       if (res.status === "SUCCESS") {
-        alert(`Leave request ${actionType === "APPROVE" ? "approved" : "rejected"} successfully.`);
+        toast.success(`Leave request ${actionType === "APPROVE" ? "approved" : "rejected"} successfully.`);
         setRemarkModal({ isOpen: false, leaveId: null, actionType: "", remark: "" });
         fetchStudentLeaves();
       } else {
-        alert(res.message || `Failed to ${actionType.toLowerCase()} leave request.`);
+        toast.error(res.message || `Failed to ${actionType.toLowerCase()} leave request.`);
       }
     } catch (err) {
-      alert(err.message || `Failed to process request.`);
+      toast.error(getApiErrorMessage(err, "Failed to process request."));
     }
   };
 

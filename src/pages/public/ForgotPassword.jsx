@@ -2,12 +2,15 @@ import BrandLogo from '../../components/photography/BrandLogo';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { sendSchoolOtp, verifySchoolOtp, updateSchoolPassword } from '../../api/api';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { 
   BiEnvelope, BiArrowBack, BiCheckCircle, 
   BiShieldQuarter, BiLockAlt, BiShow, BiHide 
 } from 'react-icons/bi';
 
 const ForgotPassword = () => {
+  const { toast } = useToast();
   const navigate = useNavigate();
   const [step, setStep] = useState(1); // 1: Email, 2: OTP, 3: New Password, 4: Success
   const [loading, setLoading] = useState(false);
@@ -28,7 +31,7 @@ const ForgotPassword = () => {
       setStep(2);
     } catch (error) {
       console.error("Error sending OTP:", error);
-      alert(error.response?.data?.message || "Failed to send OTP.");
+      toast.error(getApiErrorMessage(error, "Failed to send OTP."));
     } finally {
       setLoading(false);
     }
@@ -42,7 +45,7 @@ const ForgotPassword = () => {
       setStep(3);
     } catch (error) {
       console.error("Error verifying OTP:", error);
-      alert(error.response?.data?.message || "Invalid or expired OTP.");
+      toast.error(getApiErrorMessage(error, "Invalid or expired OTP."));
     } finally {
       setLoading(false);
     }
@@ -51,7 +54,7 @@ const ForgotPassword = () => {
   const handleResetPassword = async (e) => {
     e.preventDefault();
     if (passwords.new !== passwords.confirm) {
-      alert("Passwords do not match!");
+      toast.warning("Passwords do not match!");
       return;
     }
     setLoading(true);
@@ -60,7 +63,7 @@ const ForgotPassword = () => {
       setStep(4);
     } catch (error) {
       console.error("Error updating password:", error);
-      alert(error.response?.data?.message || "Failed to update password.");
+      toast.error(getApiErrorMessage(error, "Failed to update password."));
     } finally {
       setLoading(false);
     }

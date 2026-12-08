@@ -31,8 +31,11 @@ import {
 } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
 import DataTable from '../../components/common/DataTable';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 const Exams = () => {
+  const { toast, confirm } = useToast();
   const [activeTab, setActiveTab] = useState('list');
   const [exams, setExams] = useState([]);
   const [standards, setStandards] = useState([]);
@@ -186,7 +189,13 @@ const Exams = () => {
 
   // Delete Exam
   const handleDeleteExam = async (examId) => {
-    if (!window.confirm("Are you sure you want to delete this exam schedule? All entered student marks for this exam will also be permanently deleted.")) return;
+    const ok = await confirm({
+      title: 'Delete Exam Schedule',
+      message: 'Are you sure you want to delete this exam schedule? All entered student marks for this exam will also be permanently deleted.',
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     
     try {
       setActionLoading(true);
@@ -194,10 +203,13 @@ const Exams = () => {
       setSuccessMsg('');
       await deleteExam({ examId, schoolId });
       setSuccessMsg("Exam schedule and corresponding student marks deleted successfully.");
+      toast.success("Exam schedule deleted successfully.");
       await fetchExams();
     } catch (err) {
       console.error("Error deleting exam:", err);
-      setError(err.response?.data?.message || err.message || "Failed to delete exam schedule.");
+      const msg = getApiErrorMessage(err, "Failed to delete exam schedule.");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setActionLoading(false);
     }

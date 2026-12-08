@@ -9,8 +9,11 @@ import {
   rejectStudentLeave 
 } from "../../api/api";
 import { getAuthValue } from "../../utils/auth";
+import { useToast } from "../../context/ToastContext";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function LeaveManagement() {
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("teacher-leaves"); // "teacher-leaves" or "student-leaves"
   
   const [teacherLeaves, setTeacherLeaves] = useState([]);
@@ -116,7 +119,7 @@ export default function LeaveManagement() {
   const submitAction = async () => {
     const { leaveId, leaveType, actionType, remark } = remarkModal;
     if (actionType === "REJECT" && !remark.trim()) {
-      alert("Please provide a rejection remark.");
+      toast.warning("Please provide a rejection remark.");
       return;
     }
 
@@ -137,7 +140,7 @@ export default function LeaveManagement() {
       });
 
       if (res.status === "SUCCESS") {
-        alert(`Leave request successfully ${actionType === "APPROVE" ? "approved" : "rejected"}.`);
+        toast.success(`Leave request successfully ${actionType === "APPROVE" ? "approved" : "rejected"}.`);
         setRemarkModal({ isOpen: false, leaveId: null, leaveType: "", actionType: "", remark: "" });
         if (leaveType === "TEACHER") {
           fetchTeacherLeaves();
@@ -145,10 +148,10 @@ export default function LeaveManagement() {
           fetchStudentLeaves();
         }
       } else {
-        alert(res.message || `Failed to complete request.`);
+        toast.error(res.message || `Failed to complete request.`);
       }
     } catch (err) {
-      alert(err.message || `Failed to process request.`);
+      toast.error(getApiErrorMessage(err, "Failed to process request."));
     }
   };
 

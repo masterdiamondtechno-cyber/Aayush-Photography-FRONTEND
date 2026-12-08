@@ -78,8 +78,10 @@ axiosInstance.interceptors.response.use(
     
     if (
       normalizedStatus === 'SUCCESS' || 
+      normalizedStatus === 'ACCEPTED' ||
       normalizedStatus === 'OTP_REQUIRED' || 
-      code === 200 || 
+      (typeof code === 'number' && code >= 200 && code < 300) ||
+      data instanceof Blob ||
       Array.isArray(data) || 
       (typeof data === 'object' && !status && !code)
     ) {

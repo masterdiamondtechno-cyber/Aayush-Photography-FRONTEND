@@ -8,9 +8,13 @@ import {
   deleteSubject,
   getAllClassesBySchoolId,
   getAllDivisionsByStandardId,
-  getTeacherIdNameBySchool
+  getTeacherIdNameBySchool,
+  getAllTeachers
 } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
+import { useAcademicYearStore } from '../../store/academicYearStore';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { 
   BiPlus, 
   BiBookOpen, 
@@ -47,6 +51,8 @@ const toNumber = (v) => {
 
 const Subjects = () => {
   const navigate = useNavigate();
+  const { toast, confirm } = useToast();
+  const selectedAcademicYear = useAcademicYearStore((state) => state.selectedAcademicYear);
 
   const handleAssignSyllabus = (sub) => {
     const userRole = localStorage.getItem('userRole') || 'admin';
@@ -60,8 +66,8 @@ const Subjects = () => {
   };
 
   // Session details
-  let schoolId = toNumber(sessionStorage.getItem('schoolId') || localStorage.getItem('schoolId'));
-  let academicYearId = toNumber(getAuthValue('academicYearId'));
+  let schoolId = toNumber(getAuthValue('schoolId') || sessionStorage.getItem('schoolId') || localStorage.getItem('schoolId'));
+  let academicYearId = toNumber(selectedAcademicYear?.academicYearId || getAuthValue('academicYearId'));
 
   if (!schoolId || !academicYearId) {
     const payload = parseJwtPayload(localStorage.getItem('token') || sessionStorage.getItem('token'));
@@ -112,14 +118,32 @@ const Subjects = () => {
         setClasses(classRes.data || []);
       }
       
-      // 2. Fetch Lightweight Teachers Lookup List
-      const teacherRes = await getTeacherIdNameBySchool({
-        schoolId: schoolId.toString(),
-        academicYearId: academicYearId.toString()
-      });
-      if (teacherRes?.status === 'SUCCESS' || teacherRes?.code === 200) {
-        setTeachers(teacherRes.data || []);
+      // 2. Fetch Lightweight Teachers Lookup List (with full list fallback)
+      let teacherList = [];
+      try {
+        const teacherRes = await getTeacherIdNameBySchool({
+          schoolId: schoolId.toString(),
+          academicYearId: academicYearId.toString()
+        });
+        if (teacherRes?.status === 'SUCCESS' || teacherRes?.code === 200) {
+          teacherList = Array.isArray(teacherRes.data) ? teacherRes.data : [];
+        }
+      } catch (teacherErr) {
+        console.warn('Lightweight teacher lookup failed, falling back to getAllTeachers:', teacherErr);
       }
+
+      if (teacherList.length === 0) {
+        try {
+          const allTeacherRes = await getAllTeachers(schoolId, academicYearId);
+          if (allTeacherRes?.status === 'SUCCESS' || allTeacherRes?.code === 200) {
+            teacherList = Array.isArray(allTeacherRes.data) ? allTeacherRes.data : [];
+          }
+        } catch (fallbackErr) {
+          console.warn('Fallback teacher fetch failed:', fallbackErr);
+        }
+      }
+
+      setTeachers(teacherList);
     } catch (err) {
       console.error('Failed to load initial setup dropdowns:', err);
     }
@@ -253,8 +277,21 @@ const Subjects = () => {
   // Submit Save Subject Form
   const handleSaveSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.subjectName || !formData.standardId || !formData.divisionId) {
-      alert('Subject Name, Standard, and Section are mandatory fields.');
+    if (!formData.subjectName?.trim() || !formData.standardId || !formData.divisionId) {
+      toast.warning('Subject Name, Standard, and Section are mandatory fields.');
+      return;
+    }
+
+    const trimmedSubjectName = formData.subjectName.trim();
+    const isDuplicateSubject = subjects.some(
+      (s) =>
+        Number(s.standardId) === Number(formData.standardId) &&
+        Number(s.divisionId) === Number(formData.divisionId) &&
+        s.subjectName?.trim().toLowerCase() === trimmedSubjectName.toLowerCase() &&
+        (!editingSubject || Number(s.subjectId) !== Number(editingSubject.subjectId))
+    );
+    if (isDuplicateSubject) {
+      toast.warning(`Subject "${trimmedSubjectName}" already exists for this division.`);
       return;
     }
 
@@ -285,35 +322,69 @@ const Subjects = () => {
       }
 
       if (response?.status === 'SUCCESS' || response?.code === 200) {
-        setSuccessMsg(editingSubject ? 'Subject updated successfully!' : 'Subject added successfully!');
+        const msg = editingSubject ? 'Subject updated successfully!' : 'Subject added successfully!';
+        setSuccessMsg(msg);
+        toast.success(msg);
         setShowModal(false);
         fetchSubjects();
         setTimeout(() => setSuccessMsg(''), 4000);
       } else {
-        alert(response?.message || 'Operation failed');
+        toast.error(response?.message || 'Operation failed');
       }
     } catch (err) {
-      alert(err.message || 'Operation failed');
+      toast.error(getApiErrorMessage(err, 'Operation failed'));
     } finally {
       setModalLoading(false);
     }
   };
 
+  // Inline Quick Teacher Assignment Handler
+  const handleQuickAssignTeacher = async (sub, newTeacherId) => {
+    try {
+      const payload = {
+        subjectId: sub.subjectId,
+        schoolId,
+        academicYearId,
+        standardId: sub.standardId,
+        divisionId: sub.divisionId,
+        subjectName: sub.subjectName,
+        description: sub.description || '',
+        teacherId: newTeacherId ? parseInt(newTeacherId) : null
+      };
+      const response = await updateSubject(payload);
+      if (response?.status === 'SUCCESS' || response?.code === 200) {
+        toast.success(newTeacherId ? 'Teacher assigned to subject!' : 'Teacher unassigned from subject.');
+        fetchSubjects();
+      } else {
+        toast.error(response?.message || 'Failed to update teacher assignment');
+      }
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to assign teacher'));
+    }
+  };
+
   // Delete Subject Handler
   const handleDeleteClick = async (subjectId) => {
-    if (!window.confirm('Are you sure you want to delete this subject? All academic scheduling associated with this subject will be impacted.')) return;
+    const ok = await confirm({
+      title: 'Delete Subject',
+      message: 'Are you sure you want to delete this subject? All academic scheduling associated with this subject will be impacted.',
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     
     try {
       const response = await deleteSubject({ schoolId, subjectId });
       if (response?.status === 'SUCCESS' || response?.code === 200) {
         setSuccessMsg('Subject deleted successfully!');
+        toast.success('Subject deleted successfully!');
         fetchSubjects();
         setTimeout(() => setSuccessMsg(''), 4000);
       } else {
-        alert(response?.message || 'Delete operation failed');
+        toast.error(response?.message || 'Delete operation failed');
       }
     } catch (err) {
-      alert(err.message || 'Delete operation failed');
+      toast.error(getApiErrorMessage(err, 'Delete operation failed'));
     }
   };
 
@@ -345,7 +416,7 @@ const Subjects = () => {
       </div>
 
       {successMsg && (
-        <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
+        <div className="flex items-center gap-3 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-4 py-3 text-sm font-semibold text-emerald-300">
           <BiCheckCircle className="text-xl shrink-0" />
           {successMsg}
         </div>
@@ -483,20 +554,34 @@ const Subjects = () => {
                 </p>
               </div>
 
-              <div className="mt-5 border-t border-slate-100 pt-4">
+              <div className="mt-5 border-t border-[#262626] pt-4">
                 <div className="flex items-center gap-3">
                   <div
-                    className={`flex h-9 w-9 items-center justify-center rounded-full text-sm ${
-                      sub.teacherName ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm ${
+                      sub.teacherName ? 'bg-emerald-500/15 text-emerald-400' : 'bg-[#222222] text-[#888888]'
                     }`}
                   >
                     <BiUser />
                   </div>
-                  <div className="min-w-0">
-                    <span className="block text-xs font-medium text-slate-500">Assigned Teacher</span>
-                    <span className={`block text-sm font-bold ${sub.teacherName ? 'text-slate-800' : 'text-slate-400'}`}>
-                      {sub.teacherName || 'Assign Teacher Later'}
-                    </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-xs font-medium text-[#A0A0A0] mb-1">Assigned Teacher</span>
+                    {teachers.length > 0 ? (
+                      <select
+                        value={sub.teacherId ? String(sub.teacherId) : ''}
+                        onChange={(e) => handleQuickAssignTeacher(sub, e.target.value)}
+                        className="w-full rounded-lg border border-[#303030] bg-[#101010] px-2.5 py-1.5 text-xs font-semibold text-white outline-none focus:border-[#FFC629] !min-h-[36px]"
+                      >
+                        <option value="">Assign Teacher Later</option>
+                        {teachers.map(t => {
+                          const tid = t.id ?? t.teacherId;
+                          return <option key={tid} value={tid}>{t.teacherName}</option>;
+                        })}
+                      </select>
+                    ) : (
+                      <span className={`block text-sm font-bold ${sub.teacherName ? 'text-white' : 'text-[#888888]'}`}>
+                        {sub.teacherName || 'Assign Teacher Later'}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -532,9 +617,23 @@ const Subjects = () => {
                       {sub.description || '—'}
                     </td>
                     <td className="px-5 py-4">
-                      <span className={`font-semibold ${sub.teacherName ? 'text-slate-800' : 'text-slate-400'}`}>
-                        {sub.teacherName || 'Assign Teacher Later'}
-                      </span>
+                      {teachers.length > 0 ? (
+                        <select
+                          value={sub.teacherId ? String(sub.teacherId) : ''}
+                          onChange={(e) => handleQuickAssignTeacher(sub, e.target.value)}
+                          className="rounded-lg border border-[#303030] bg-[#101010] px-2.5 py-1.5 text-xs font-semibold text-white outline-none focus:border-[#FFC629] !min-h-[36px]"
+                        >
+                          <option value="">Assign Teacher Later</option>
+                          {teachers.map(t => {
+                            const tid = t.id ?? t.teacherId;
+                            return <option key={tid} value={tid}>{t.teacherName}</option>;
+                          })}
+                        </select>
+                      ) : (
+                        <span className={`font-semibold ${sub.teacherName ? 'text-white' : 'text-[#888888]'}`}>
+                          {sub.teacherName || 'Assign Teacher Later'}
+                        </span>
+                      )}
                     </td>
                     <td className="px-5 py-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
@@ -642,9 +741,10 @@ const Subjects = () => {
                   style={{ width: '100%', padding: '0.65rem 1rem', border: '1px solid var(--border-light)', borderRadius: '10px', outline: 'none', fontSize: '0.9rem', cursor: 'pointer' }}
                 >
                   <option value="">Assign Teacher Later</option>
-                  {teachers.map(t => (
-                    <option key={t.id} value={t.id}>{t.teacherName}</option>
-                  ))}
+                  {teachers.map(t => {
+                    const tid = t.id ?? t.teacherId;
+                    return <option key={tid} value={tid}>{t.teacherName}</option>;
+                  })}
                 </select>
                 {teachers.length === 0 && (
                   <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>

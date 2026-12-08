@@ -919,6 +919,28 @@ export function uploadExcel(type, formData) {
   });
 }
 
+/** Start enterprise async Excel import job (returns jobId immediately) */
+export function startAsyncExcelUpload(type, formData) {
+  return axiosInstance.post(`/excel/upload/${type}/async`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+}
+
+/** Poll Excel import job progress */
+export function getExcelJobStatus(jobId, schoolId) {
+  return axiosInstance.get(`/excel/jobs/${jobId}`, {
+    params: { schoolId },
+  });
+}
+
+/** Download failed rows report (.xlsx) for an import job */
+export function downloadExcelErrorReport(jobId, schoolId) {
+  return axiosInstance.get(`/excel/jobs/${jobId}/errors`, {
+    params: { schoolId },
+    responseType: 'blob',
+  });
+}
+
 // =================================================
 // 31.  TEACHER MODULE (LEAVE- APPLY)
 // =================================================

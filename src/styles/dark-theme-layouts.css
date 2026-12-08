@@ -194,6 +194,12 @@ select.dark-input {
   padding-right: 2.5rem;
 }
 
+.app-layout-content select option,
+div[class*="fixed"][class*="z-"] select option {
+  background-color: #141414;
+  color: #FFFFFF;
+}
+
 /* ── Scrollbar (dark) ── */
 .portal-sidebar::-webkit-scrollbar,
 .portal-nav::-webkit-scrollbar {

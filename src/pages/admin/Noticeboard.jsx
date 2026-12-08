@@ -27,6 +27,8 @@ import {
   getAllBatches
 } from '../../api/api';
 import { getAuthValue } from '../../utils/auth';
+import { useToast } from '../../context/ToastContext';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 // ─── Helpers (same pattern as Teachers.jsx) ─────────────────────────────────
 const parseJwtPayload = (token) => {
@@ -52,6 +54,7 @@ const toNumber = (v) => {
  * Sleek, glassmorphic layout, fully integrated with Spring Boot NotificationController
  */
 const Noticeboard = () => {
+  const { toast, confirm } = useToast();
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -156,11 +159,11 @@ const Noticeboard = () => {
   const handleCreateNotice = async (e) => {
     e.preventDefault();
     if (!formFields.title || !formFields.message) {
-      alert("Please fill in the title and message fields.");
+      toast.warning("Please fill in the title and message fields.");
       return;
     }
     if (!schoolId || !academicYearId) {
-      alert("Session context is missing (schoolId / academicYearId). Please log out and log in again.");
+      toast.error("Session context is missing (schoolId / academicYearId). Please log out and log in again.");
       return;
     }
 
@@ -180,20 +183,18 @@ const Noticeboard = () => {
       };
 
       const res = await createNotification(payload);
-      // axiosInstance interceptor returns response.data directly
-      // success shape: { code: 200, status: "SUCCESS", message: "...", data: null }
       const ok = res?.status === 'SUCCESS' || res?.code === 200;
       if (ok) {
-        alert("Notice published successfully!");
+        toast.success("Notice published successfully!");
         setShowCreateModal(false);
         resetForm();
         fetchNotices();
       } else {
-        alert(res?.message || "Failed to create notice.");
+        toast.error(res?.message || "Failed to create notice.");
       }
     } catch (err) {
       console.error('[Noticeboard] createNotification error:', err);
-      alert(err?.message || "Something went wrong while publishing.");
+      toast.error(getApiErrorMessage(err, "Something went wrong while publishing."));
     }
   };
 
@@ -221,22 +222,28 @@ const Noticeboard = () => {
       const res = await updateNotification(payload);
       const ok = res?.status === 'SUCCESS' || res?.code === 200;
       if (ok) {
-        alert("Notice updated successfully!");
+        toast.success("Notice updated successfully!");
         setShowEditModal(false);
         resetForm();
         fetchNotices();
       } else {
-        alert(res?.message || "Failed to update notice.");
+        toast.error(res?.message || "Failed to update notice.");
       }
     } catch (err) {
       console.error('[Noticeboard] updateNotification error:', err);
-      alert(err?.message || "Failed to edit notice.");
+      toast.error(getApiErrorMessage(err, "Failed to edit notice."));
     }
   };
 
   // Handle Delete Notice
   const handleDelete = async (noticeId) => {
-    if (!window.confirm("Are you sure you want to permanently delete this notice?")) return;
+    const okConfirm = await confirm({
+      title: 'Delete Notice',
+      message: 'Are you sure you want to permanently delete this notice?',
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!okConfirm) return;
 
     try {
       const res = await deleteNotification({
@@ -245,14 +252,14 @@ const Noticeboard = () => {
       });
       const ok = res?.status === 'SUCCESS' || res?.code === 200;
       if (ok) {
-        alert("Notice deleted successfully.");
+        toast.success("Notice deleted successfully.");
         fetchNotices();
       } else {
-        alert(res?.message || "Failed to delete notice.");
+        toast.error(res?.message || "Failed to delete notice.");
       }
     } catch (err) {
       console.error('[Noticeboard] deleteNotification error:', err);
-      alert(err?.message || "Failed to delete notice.");
+      toast.error(getApiErrorMessage(err, "Failed to delete notice."));
     }
   };
 
@@ -266,14 +273,14 @@ const Noticeboard = () => {
       });
       const ok = res?.status === 'SUCCESS' || res?.code === 200;
       if (ok) {
-        alert("Notice deactivated successfully.");
+        toast.success("Notice deactivated successfully.");
         fetchNotices();
       } else {
-        alert(res?.message || "Failed to deactivate notice.");
+        toast.error(res?.message || "Failed to deactivate notice.");
       }
     } catch (err) {
       console.error('[Noticeboard] deactivateNotification error:', err);
-      alert(err?.message || "Failed to deactivate notice.");
+      toast.error(getApiErrorMessage(err, "Failed to deactivate notice."));
     }
   };
 

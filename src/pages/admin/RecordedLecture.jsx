@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { BiPlayCircle, BiPlus, BiEditAlt, BiTrash, BiPlay, BiCalendar, BiDownload, BiSearch, BiCheck, BiX } from 'react-icons/bi';
 import DataTable from '../../components/common/DataTable';
+import { useToast } from '../../context/ToastContext';
 
 
 /**
@@ -31,6 +32,7 @@ const EMPTY_FORM = {
  * Upload, manage and organize recorded lectures
  */
 const RecordedLecture = () => {
+  const { confirm } = useToast();
   const [lectures, setLectures] = useState(INITIAL_RECORDED_LECTURES);
   const [showModal, setShowModal] = useState(false);
   const [editingLecture, setEditingLecture] = useState(null);
@@ -85,8 +87,14 @@ const RecordedLecture = () => {
     setShowModal(true);
   };
 
-  const handleDelete = (lecture) => {
-    if (!window.confirm(`Delete recorded lecture "${lecture.title}"?`)) return;
+  const handleDelete = async (lecture) => {
+    const ok = await confirm({
+      title: 'Delete Recorded Lecture',
+      message: `Delete recorded lecture "${lecture.title}"?`,
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setLectures(prev => prev.filter(item => item.id !== lecture.id));
     showToast(`Deleted "${lecture.title}"`);
   };
