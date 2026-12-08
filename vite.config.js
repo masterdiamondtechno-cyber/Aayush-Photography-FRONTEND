@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-const DEV_API_TARGET = process.env.VITE_API_ORIGIN || 'http://localhost:8080';
+const DEV_API_TARGET = process.env.VITE_API_ORIGIN || 'http://localhost:8081';
 
 const API_PREFIXES = [
   '/api',
@@ -13,11 +13,14 @@ const API_PREFIXES = [
   '/dashboard',
   '/division',
   '/employee',
+  '/excel',
   '/exam',
   '/fee',
+  '/live-lecture',
   '/notification',
   '/owner',
   '/payroll',
+  '/recorded-lecture',
   '/standard',
   '/student',
   '/student-leave',
